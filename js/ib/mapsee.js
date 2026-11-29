@@ -26,8 +26,9 @@
 export const LINES = {
   'membrane': {
     'B1.1.10': [[3, 'Saturated fatty acid tails are straight; unsaturated tails are bent.']],
-    'B1.1.12': [[1, 'Hydrophilic heads face the water; hydrophobic tails stay inside.']],
-    'B2.1.1': [[1, 'A piece of membrane in 3D: two layers of phospholipids.']],
+    /* (28 Nov 2026: step 1 now has the film "A bilayer forms in water": its two rows say so) */
+    'B1.1.12': [[1, 'A film: in water, phospholipids form a bilayer, tails in the middle.']],
+    'B2.1.1': [[1, 'Two layers of phospholipids in 3D; a film shows a bilayer forming.']],
     'B2.1.2': [[1, 'Press the tails: a hydrophobic barrier to ions and polar molecules.']],
     'B2.1.4': [[5, 'Integral proteins in the bilayer; a peripheral protein attached to its surface.']],
     'B2.1.5': [[9, 'Water molecules pass through an aquaporin, counted both ways.']],

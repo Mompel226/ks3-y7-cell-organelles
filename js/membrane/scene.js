@@ -29,10 +29,10 @@
    Nothing is allocated while it runs: every molecule is an instance whose numbers are written in place.
    ============================================================ */
 import * as THREE from '../vendor/three/build/three.module.min.js?v=0.185.1';
-import { classOf } from './seen.js?v=202611290928';
+import { classOf } from './seen.js?v=202611292006';
 
 export const Y = { head: 2.0, headR: 0.4, tailTop: 1.66, tailL: 1.6, tailOff: 0.23, tailR: 0.21, chol: 1.78, top: 2.4 };
-const COL = {
+export const COL = {
   head: 0xff9ac8, tail: 0xffd8a8, cholRing: 0xf4b93a, cholOH: 0xe5484d, sugar: 0x6fd08c,
   gold: 0xffd24a, solute: 0xff8a3d, channel: [0x5d8df2, 0x7fa6ff], carrier: [0x2fb5a8, 0x57cdb6], glyco: 0xf08a4b, peri: 0xb47be8
 };
@@ -122,7 +122,7 @@ function buildProteins(R) {
     glyco: { beads: glyco, sugar, top: 8.1, bottom: -4.0, body: 4.9 }, peripheral: { beads: peri, top: -Y.top, bottom: -(Y.top + 3.4) } };
 }
 
-function haloTexture() {
+export function haloTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 96;
   const g = c.getContext('2d'), gr = g.createRadialGradient(48, 48, 6, 48, 48, 48);
   gr.addColorStop(0, 'rgba(255,238,170,.85)'); gr.addColorStop(0.35, 'rgba(255,214,90,.34)'); gr.addColorStop(1, 'rgba(255,214,90,0)');
@@ -160,11 +160,48 @@ function makeAquaporin(A) {
   return { g, mats, tops, sh: { top: A.box[1][1], bottom: A.box[0][1] } };
 }
 /* one water molecule: its oxygen at the middle, its two hydrogens 0.096 nm from it, 104.5° apart, on its +y side */
-function waterGeometry() {
+export function waterGeometry() {
   const half = 104.5 / 2 * Math.PI / 180, d = 0.096;
   const o = new THREE.SphereGeometry(0.13, 12, 9), h1 = new THREE.SphereGeometry(0.075, 10, 7), h2 = new THREE.SphereGeometry(0.075, 10, 7);
   h1.translate(d * Math.sin(half), d * Math.cos(half), 0); h2.translate(-d * Math.sin(half), d * Math.cos(half), 0);
   return merge([[o, 0x5fe3ff], [h1, 0xffffff], [h2, 0xffffff]]);
+}
+
+/* one phospholipid's parts (28 Nov 2026): its head and one tail, with their materials. Made here once for every picture
+   of this view, so that the film's model (formscene.js) draws the same molecule as the membrane: the same sizes, the
+   same colours, tails that bend by the same sum. uT: the time the tails' bending reads. A tail hangs from its top
+   along its own -y, 7 rings so that it can bend. */
+/* bow (the film "A bilayer forms in water" only): each tail can also be drawn BENT. aBow, for each tail: how far its
+   middle is moved sideways (x, z of the tail's own frame, nm) and where along it the bend is greatest (0 its top … 1 its
+   end). It is a smooth arc (a quarter of a sine wave up to that place, a quarter down from it). Its two ends stay where
+   they are, so a bent tail is a longer one; each ring of the tube is TURNED to stand across the bent line (bwS: the
+   line's slope there), so the tail keeps its thickness. */
+export function lipidKit(uT, bow = false) {
+  const headMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x5c1a3c, emissiveIntensity: 0.38, roughness: 0.42, transparent: true });
+  const tailMat = new THREE.MeshStandardMaterial({ color: COL.tail, emissive: 0x4a3614, emissiveIntensity: 0.25, roughness: 0.6, transparent: true });
+  tailMat.onBeforeCompile = sh => {
+    sh.uniforms.uT = uT;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec3 aTail;\nuniform float uT;' + (bow ? '\nattribute vec3 aBow;' : ''))
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        float mvS = clamp(-position.y / ${Y.tailL.toFixed(3)}, 0.0, 1.0);
+        float mvS2 = mvS * mvS;
+        transformed.x += aTail.z * mvS2 * (${FLEX.ax} * sin(uT * 1.7 + aTail.x) + ${FLEX.ax2} * sin(uT * 3.1 + aTail.x * 2.3)) + aTail.y * max(0.0, mvS - ${FLEX.kinkAt}) * ${FLEX.kink};
+        transformed.z += aTail.z * mvS2 * (${FLEX.az} * cos(uT * 1.3 + aTail.x * 1.7) + ${FLEX.az2} * sin(uT * 2.7 + aTail.x * 0.6));` + (bow ? `
+        float bwA = clamp(aBow.z, 0.05, 0.95);
+        float bwU = 1.5708 * (mvS < bwA ? mvS / bwA : (mvS - bwA) / (1.0 - bwA));
+        float bwT = mvS < bwA ? sin(bwU) : cos(bwU);
+        float bwB = max(length(aBow.xy), 0.00001);
+        vec2 bwD = aBow.xy / bwB;
+        float bwS = bwB * (mvS < bwA ? cos(bwU) / bwA : -sin(bwU) / (1.0 - bwA)) * ${(1.5708 / Y.tailL).toFixed(4)};
+        float bwI = inversesqrt(1.0 + bwS * bwS), bwC = dot(position.xz, bwD);
+        transformed.y += bwC * bwS * bwI;
+        transformed.xz += bwD * (bwC * (bwI - 1.0) + bwB * bwT);` : ''));
+  };
+  tailMat.customProgramCacheKey = () => bow ? 'mv-tail-bow' : 'mv-tail';
+  const headGeo = new THREE.SphereGeometry(Y.headR, 18, 12);
+  const tailGeo = new THREE.CylinderGeometry(Y.tailR, Y.tailR * 0.86, Y.tailL, 8, bow ? 14 : 7, false); tailGeo.translate(0, -Y.tailL / 2, 0);
+  return { headMat, tailMat, headGeo, tailGeo };
 }
 
 /* opt (step 9's piece): aqp, the measured aquaporin (aqp1.js); water, draw the water of water.js */
@@ -177,29 +214,15 @@ export function makeScene(S, opt = {}) {
 
   /* ---- materials: the lipids can fade (step "mosaic": the proteins are then seen whole); see-through from the start, so
      no colour program is made in the middle of a fade (memory threejs-see-through-draw-order) ---- */
-  const headMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x5c1a3c, emissiveIntensity: 0.38, roughness: 0.42, transparent: true });
-  const tailMat = new THREE.MeshStandardMaterial({ color: COL.tail, emissive: 0x4a3614, emissiveIntensity: 0.25, roughness: 0.6, transparent: true });
+  const { headMat, tailMat, headGeo, tailGeo: tg } = lipidKit(uT);
   const cholMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, emissive: 0x4a3008, emissiveIntensity: 0.3, roughness: 0.5, transparent: true });
   const sugarMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x0c3a1c, emissiveIntensity: 0.35, roughness: 0.5 });
   const glSugarMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x0c3a1c, emissiveIntensity: 0.35, roughness: 0.5, transparent: true });   /* the glycolipids' chains fade with their lipids */
-  tailMat.onBeforeCompile = sh => {
-    sh.uniforms.uT = uT;
-    sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 aTail;\nuniform float uT;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-        float mvS = clamp(-position.y / ${Y.tailL.toFixed(3)}, 0.0, 1.0);
-        float mvS2 = mvS * mvS;
-        transformed.x += aTail.z * mvS2 * (${FLEX.ax} * sin(uT * 1.7 + aTail.x) + ${FLEX.ax2} * sin(uT * 3.1 + aTail.x * 2.3)) + aTail.y * max(0.0, mvS - ${FLEX.kinkAt}) * ${FLEX.kink};
-        transformed.z += aTail.z * mvS2 * (${FLEX.az} * cos(uT * 1.3 + aTail.x * 1.7) + ${FLEX.az2} * sin(uT * 2.7 + aTail.x * 0.6));`);
-  };
-  tailMat.customProgramCacheKey = () => 'mv-tail';
-
   /* ---- heads ---- */
-  const heads = new THREE.InstancedMesh(new THREE.SphereGeometry(Y.headR, 18, 12), headMat, pl.length);
+  const heads = new THREE.InstancedMesh(headGeo, headMat, pl.length);
   const baseHead = new THREE.Color(COL.head), gold = new THREE.Color(COL.gold), I4 = new THREE.Matrix4();
   for (let n = 0; n < pl.length; n++) { heads.setMatrixAt(n, I4); heads.setColorAt(n, baseHead); }
   /* ---- tails: a tube from the head down (inner layer: turned over), 7 rings so that it can bend ---- */
-  const tg = new THREE.CylinderGeometry(Y.tailR, Y.tailR * 0.86, Y.tailL, 8, 7, false); tg.translate(0, -Y.tailL / 2, 0);
   const aTail = new Float32Array(pl.length * 2 * 3);
   pl.forEach((i, n) => { for (let k = 0; k < 2; k++) { const o = (n * 2 + k) * 3; aTail[o] = S.phase[i] + k * 2.1; aTail[o + 1] = k === 1 && S.kink[i] ? 1 : 0; aTail[o + 2] = 1; } });
   tg.setAttribute('aTail', new THREE.InstancedBufferAttribute(aTail, 3));

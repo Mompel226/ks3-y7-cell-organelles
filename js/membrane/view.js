@@ -35,14 +35,14 @@
    strip, the film).
    ============================================================ */
 import * as THREE from '../vendor/three/build/three.module.min.js?v=0.185.1';
-import { makeSim, P, AQP_PATCH } from './sim.js?v=202611290928';
-import { makeScene, makeStage } from './scene.js?v=202611290928';
-import { makeWater, WATER, SEED } from './water.js?v=202611290928';
-import { makeNames } from './names.js?v=202611290928';
-import { STEPS, NAMES, PLACES, LEVELS, SIMPLE, SOURCES, OSMO, FILMS } from './text.js?v=202611290928';
-import { levelSwitch, skip, hlOnly, hlNote, fit, level } from '../game/iblevel.js?v=202611290928';
-import { found, learn } from '../ib/found.js?v=202611290928';
-import { marks, codesOf } from '../ib/mark.js?v=202611290928';      /* (a visit from the IB map marks its sentence) */
+import { makeSim, P, AQP_PATCH } from './sim.js?v=202611292006';
+import { makeScene, makeStage } from './scene.js?v=202611292006';
+import { makeWater, WATER, SEED } from './water.js?v=202611292006';
+import { makeNames } from './names.js?v=202611292006';
+import { STEPS, NAMES, PLACES, LEVELS, SIMPLE, SOURCES, OSMO, FILMS } from './text.js?v=202611292006';
+import { levelSwitch, skip, hlOnly, hlNote, fit, level } from '../game/iblevel.js?v=202611292006';
+import { found, learn } from '../ib/found.js?v=202611292006';
+import { marks, codesOf } from '../ib/mark.js?v=202611292006';      /* (a visit from the IB map marks its sentence) */
 /* the IB level (js/game/iblevel.js; Daniel, 16 Nov 2026: "there is no SL HL toggle … my SL students … are struggling"):
    its switch on the step count's line, beside the step buttons it marks (in the header it squeezed the title on a phone); at SL the HL lines are hidden, a step of HL lines only is marked HL on its button, and Next
    and Back go past it (it opens when its button is pressed, with a line that says it is HL only) */
@@ -89,22 +89,32 @@ const VIEWS = {
   /* freeze fracture (17 Nov 2026): the outer layer turned back behind the inner one, both in the picture; then from
      higher up, to look down on the two split faces */
   frac: { at: [0, 1.2, -8.5], az: 8, el: 24, w: 41, h: 34, wN: 37, hN: 33 },
-  frac2: { at: [0, 0.6, -9], az: 8, el: 42, w: 43, h: 41, wN: 38, hN: 40 }
+  frac2: { at: [0, 0.6, -9], az: 8, el: 42, w: 43, h: 41, wN: 38, hN: 40 },
+  /* the film "A bilayer forms in water" (28 Nov 2026): the block of water of form.js (15 nm wide, 18 nm high, 5 nm
+     deep), seen almost from the front; on a laptop it stands to the right, clear of the film's caption (also in a
+     window 1280 px wide, where the picture is 780 px: tools/membrane-check.mjs M reads the block's corners) */
+  form: { at: [-6.6, 0, 0], atN: [0, 0, 0], az: 10, el: 8, w: 30.6, h: 20.5, wN: 16.6, hN: 20 }
 };
 const RAD = Math.PI / 180;
+/* the entries of "What this picture simplifies" that are about the film of step 1: while its model shows, only they
+   are in the list (the third science read: the membrane's own "1 second here is … of a second in a cell" stood beside
+   the film, and the film gives no time) */
+const FILM_NOTE = 'A bilayer forms (step 1).';
 
 function styles() {
   let l = document.querySelector('link[data-memcss]');
   if (!l) {
     l = document.createElement('link'); l.rel = 'stylesheet'; l.dataset.memcss = '1';
-    l.href = new URL('../../css/membrane.css?v=202611290928', import.meta.url).href; document.head.appendChild(l);
+    l.href = new URL('../../css/membrane.css?v=202611292006', import.meta.url).href; document.head.appendChild(l);
   }
   return l;
 }
 /* the game calls this when the door first shows: the styles come while the pupil reads (the code is already here) */
 export function warm() { styles(); }
 
-export function openMembrane({ mount = document.body, inGame = false, start = 0, onClose = null, mark = null, backLabel = '← Back to the game' } = {}) {
+/* film: a film of the first step shown, opened at its first shot (the game's door to "A bilayer forms in water":
+   openMembrane({ start: 0, film: 'form' }); the film does not play by itself: its first shot waits for Start) */
+export function openMembrane({ mount = document.body, inGame = false, start = 0, film: film0 = null, onClose = null, mark = null, backLabel = '← Back to the game' } = {}) {
   const css = styles();
   const root = document.createElement('div');
   root.className = 'memv' + (inGame ? ' memv--game' : '');
@@ -120,6 +130,8 @@ export function openMembrane({ mount = document.body, inGame = false, start = 0,
       <div class="memv__stage">
         <p class="memv__place memv__place--out"><span>${esc(PLACES.out)}</span><b class="memv__conc" hidden></b></p>
         <p class="memv__place memv__place--cyt"><span>${esc(PLACES.cyt)}</span><b class="memv__conc" hidden></b></p>
+        <p class="memv__place memv__place--w memv__place--wout"><span>${esc(NAMES.fWater)}</span></p>
+        <p class="memv__place memv__place--w memv__place--win"><span>${esc(NAMES.fWater)}</span></p>
         <div class="memv__bar"><i></i><span></span></div>
         <svg class="memv__arrow" aria-hidden="true"></svg>
         <div class="memv__veil is-on is-first" aria-hidden="true"></div>
@@ -153,7 +165,7 @@ export function openMembrane({ mount = document.body, inGame = false, start = 0,
             <p>The codes (B2.1.10 …) are the IB guide's own numbers for each statement.</p>
           </div>
           <h3>What this picture simplifies</h3>
-          <ul class="memv__simple">${SIMPLE.map(s => `<li>${tagX}${esc(fill(s))}</li>`).join('')}</ul>
+          <ul class="memv__simple">${SIMPLE.map(s => `<li${s.startsWith(FILM_NOTE) ? ' data-film="form"' : ''}>${tagX}${esc(fill(s))}</li>`).join('')}</ul>
           <h3>Sources</h3>
           <ol class="memv__src">${SOURCES.map(s => `<li>${esc(s.c)}${s.u ? ` <a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.u.replace(/^https?:\/\//, ''))}</a>` : ''}<span class="src">Used for: ${esc(s.s)}</span></li>`).join('')}</ol>
         </section>
@@ -181,7 +193,7 @@ export function openMembrane({ mount = document.body, inGame = false, start = 0,
   /* step 9's piece, its aquaporin and its water: made in the background once the first step shows (the measured shape is
      fetched then), or when step 9 is asked for first */
   let A = null, aqpMaking = null, patch = 'main', osmoMode = 'out';
-  const aqpMake = () => aqpMaking || (aqpMaking = import('./aqp1.js?v=202611290928').then(async m => {
+  const aqpMake = () => aqpMaking || (aqpMaking = import('./aqp1.js?v=202611292006').then(async m => {
     if (closed) return null;
     const S2 = makeSim(5, AQP_PATCH), sc2 = makeScene(S2, { aqp: m.AQP1, water: true }), w2 = makeWater(S2, m.AQP1, osmoMode);
     sc2.soluteR = WATER.SOL_R; sc2.draw(0); sc2.setWater(w2);
@@ -193,12 +205,26 @@ export function openMembrane({ mount = document.body, inGame = false, start = 0,
     A = { S: S2, scene: sc2, water: w2, data: m.AQP1 };
     return A;
   }));
+  /* the film "A bilayer forms in water": its model (form.js) and its picture (formscene.js) come when the film is first
+     asked for; its colour programs are made before it is part of the picture */
+  let FM = null, formMaking = null;
+  const formMake = () => formMaking || (formMaking = Promise.all([import('./form.js?v=202611292006'), import('./formscene.js?v=202611292006')]).then(async ([m, d]) => {
+    if (closed) return null;
+    const F = m.makeForm(), sc = d.makeFormScene(F);
+    stage.renderer.localClippingEnabled = true;      /* (the block's walls cut the molecules that pass them) */
+    sc.draw(0, stage.cam.position);
+    try { if (stage.renderer.compileAsync) await stage.renderer.compileAsync(sc.group, stage.cam, stage.scene); } catch (e) { console.error(e); }
+    if (closed) { sc.dispose(); return null; }
+    sc.group.visible = patch === 'form'; stage.scene.add(sc.group);
+    FM = { S: F, scene: sc, FORM: m.FORM };
+    return FM;
+  }));
   /* which piece is shown: only its model runs */
   function setPatch(p) {
-    patch = p; scene.group.visible = p === 'main'; if (A) A.scene.group.visible = p === 'aqp';
+    patch = p; scene.group.visible = p === 'main'; if (A) A.scene.group.visible = p === 'aqp'; if (FM) FM.scene.group.visible = p === 'form';
     keepsStale = true;
   }
-  const cur3 = () => patch === 'aqp' && A ? A : { S, scene };
+  const cur3 = () => patch === 'aqp' && A ? A : patch === 'form' && FM ? FM : { S, scene };
   const cur = { at: new THREE.Vector3(), az: 0, el: 0.3, dist: 60 };      /* where the camera is now */
   let viewName = 'whole', tw = null, dragAz = 0, dragEl = 0, closed = false, raf = 0;
   const narrow = () => stage.W < 560;
@@ -216,7 +242,7 @@ export function openMembrane({ mount = document.body, inGame = false, start = 0,
   let keeps = [], keepsStale = true;
   function readKeeps() {
     const s0 = stageEl.getBoundingClientRect();
-    keeps = ['.memv__place--out', '.memv__place--cyt', '.memv__bar', '.memv__slow', '.memv__pause', '.memv__osmo', '.memv__cap'].map(q => $(q)).filter(e => e && !e.hidden).map(e => { const b = e.getBoundingClientRect(); return { l: b.left - s0.left, r: b.right - s0.left, t: b.top - s0.top, b: b.bottom - s0.top }; });
+    keeps = ['.memv__place--out', '.memv__place--cyt', '.memv__place--wout', '.memv__place--win', '.memv__bar', '.memv__slow', '.memv__pause', '.memv__osmo', '.memv__cap'].map(q => $(q)).filter(e => e && !e.hidden).map(e => { const b = e.getBoundingClientRect(); return { l: b.left - s0.left, r: b.right - s0.left, t: b.top - s0.top, b: b.bottom - s0.top }; });
     keepsStale = false;
   }
   names.setKeepOut(() => { if (keepsStale) readKeeps(); return keeps; });
@@ -370,6 +396,13 @@ export function openMembrane({ mount = document.body, inGame = false, start = 0,
       if (keepsStale) readKeeps();
       for (const k of [1, 0, 2]) { scene.gapPoint(S.prot[k].x, S.prot[k].z, out); stage.project(out, s2); if (!keeps.some(q => s2.x > q.l - 30 && s2.x < q.r + 30 && s2.y > q.t - 30 && s2.y < q.b + 70)) return out; }
       return scene.gapPoint(S.prot[1].x, S.prot[1].z, out); } }),
+    /* the film "A bilayer forms in water": the lit phospholipid's head and its tails (step 1's own two names), each
+       just beside its part; the water (a place near the top of the block); the finished sheet (step 1's own name) */
+    fHead: () => ({ mode: 'tag', pri: 4, text: NAMES.head, anchor: out => FM ? FM.scene.headPoint(out) : false }),
+    fTails: () => ({ mode: 'tag', pri: 3, text: NAMES.tails, anchor: out => FM ? FM.scene.tailPoint(out) : false }),
+    /* ("phospholipid bilayer" ends in the middle of the sheet, where its two layers meet, not on one head: the science
+       read of the frames, 28 Nov 2026) */
+    fBilayer: () => ({ mode: 'tag', pri: 3, text: NAMES.bilayer, anchor: out => FM ? out.set(-FM.S.W / 2 + 0.9, 0, FM.S.D / 2 - 0.3) : false }),
     lipidTag: () => ({ mode: 'tag', tag: true, pri: 5, anchor: out => scene.litLipid >= 0 ? scene.lipidPoint(scene.litLipid, 'crown', S.t, out) : false }),
     protTag: () => ({ mode: 'tag', tag: true, mark: '◆', pri: 4, own: 'carrier', anchor: (f => out => scene.litProt >= 0 ? f(out) : false)(localOf(1, 2.0, 3.0, 0)) })
   };
@@ -386,9 +419,11 @@ export function openMembrane({ mount = document.body, inGame = false, start = 0,
     aqpSeen = { order, front };
   }
   function defineNames() {
-    const st = STEPS[si], inFilm = !!(film && film.id === 'fracture');
-    const ids = inFilm ? FILMS.fracture.shots[film.shot].labels.slice() : st.labels.slice();
+    /* (a film's shot has its own names; the cut back of "A bilayer forms in water" has none: there the step's own stand) */
+    const st = STEPS[si], shot = film && FILMS[film.id].shots ? FILMS[film.id].shots[film.shot] : null, inFilm = !!(shot && shot.labels && film.id !== 'mix');
+    const ids = inFilm ? shot.labels.slice() : st.labels.slice();
     if (patch === 'aqp') aqpChoose();
+    if (patch === 'form') { names.define(ids.map(id => Object.assign({ id, text: NAMES[id], pri: 1, card: false, sub: '' }, LAB[id]())), narrow()); root.classList.toggle('is-pins', names.narrow); keepsStale = true; return; }
     scene.setMark('tail', 0, -1); scene.setMark('tail', 1, -1); scene.setMark('chol', 0, -1);
     if (!inFilm) { if (follow.lipid) ids.push('lipidTag'); if (follow.protein) ids.push('protTag'); }
     bent = null;
@@ -423,9 +458,9 @@ export function openMembrane({ mount = document.body, inGame = false, start = 0,
       + `<div class="memv__card" role="note" aria-live="polite" hidden></div></div>`;
   }
   function paintFound() {
-    const ids = film ? [] : pressIds(), F = foundHere(), box = findBox();
+    const inF = film && !cutBack(), ids = inF ? [] : pressIds(), F = foundHere(), box = findBox();
     names.mark(F, card);
-    if (box && !film) {
+    if (box && !inF) {
       box.querySelector('.memv__fn').textContent = `${F.size} of ${ids.length} found`; box.querySelector('.memv__fbar i').style.width = (ids.length ? 100 * F.size / ids.length : 0) + '%';
       box.querySelectorAll('.memv__chip').forEach(b => { b.classList.toggle('is-found', F.has(b.dataset.id)); b.classList.toggle('is-open', b.dataset.id === card); b.setAttribute('aria-expanded', String(b.dataset.id === card)); });
     }
@@ -445,8 +480,9 @@ export function openMembrane({ mount = document.body, inGame = false, start = 0,
     }
     return [null];
   };
+  const cutBack = () => !!(film && film.id === 'form' && film.shot >= 3);      /* (the film's last two shots: the cell membrane again, its cards open) */
   function openCard(id) {
-    if (loading || film || !pressable(id)) return;
+    if (loading || (film && !cutBack()) || !pressable(id)) return;
     if (card === id) { closeCard(); return; }
     const st = STEPS[si], box = findBox() && findBox().querySelector('.memv__card'); if (!box) return;
     card = id; learn(VIEW, keyOf(id));
@@ -597,7 +633,7 @@ export function openMembrane({ mount = document.body, inGame = false, start = 0,
        never makes them jump) */
     const on = cur3();
     if (running && !loading && !frozen) { acc += dt; let n = 0; while (acc >= 1000 * P.DT && n < 3) { on.S.step(); if (on.water) on.water.step(P.DT); acc -= 1000 * P.DT; n++; } if (acc > 100) acc = 0; }
-    applyCam(); setBar();
+    applyCam(); setBar(); if (patch === 'form') placeWater();
     on.scene.easeFocus(dt / 1000);
     on.scene.draw(on.S.t, stage.cam.position); if (on.water) on.scene.setWater(on.water);
     /* step 9's strip: the water that has crossed, each way */
@@ -751,14 +787,75 @@ export function openMembrane({ mount = document.body, inGame = false, start = 0,
   let mix = null;
   const openTo = (to, ms) => new Promise(res => { if (!ms) { scene.setOpen(to); res(); return; } oTw = { from: scene.open, to, ms, t0: performance.now(), done: res }; });
   function capDraw() {
+    if (film.id === 'form') { capForm(); return; }
     const F = FILMS.fracture, m = /^\[(sl|hl)\s+([^\]]+)\]/.exec(F.tag), last = film.shot === F.shots.length - 1;
     capEl.innerHTML = `<p class="memv__capl"><span class="lv lv--${m[1]}">${esc(LEVELS[m[1]].name)} <i>${esc(m[2])}</i></span> ${F.shots.map((sh, k) => k > film.shot ? '' : `<span class="${k < film.shot ? 'is-was' : 'is-now'}">${esc(sh.say)}</span>`).join(' ')}</p>`
       + (last ? `<div class="memv__capg" role="group" aria-label="The picture's colours">${F.grey.map((w, k) => `<button type="button" data-grey="${k}" aria-pressed="${(film.grey ? 1 : 0) === k}">${esc(w)}</button>`).join('')}</div>` : '')
       + `<div class="memv__capnav">${film.shot ? '<button type="button" data-cap="back">← Back</button>' : ''}${last ? '<button type="button" data-cap="again">↻ Again</button>' : '<button type="button" class="memv__capnext" data-cap="next">Next →</button>'}<button type="button" data-cap="end">Back to the membrane</button></div>`;
     capEl.hidden = false; keepsStale = true;
   }
+  /* "A bilayer forms in water": the notes about the picture that the shot lists, the shot's sentence with its own code,
+     Back, Again (at the sheet), Next (it waits while the model plays), and the way out */
+  function capForm() {
+    const F = FILMS.form, sh = F.shots[film.shot], m = /^\[(sl|hl)\s+([^\]]+)\]/.exec(sh.tag || F.tag), last = film.shot === F.shots.length - 1;
+    capEl.innerHTML = ((sh.notes || []).length ? `<p class="memv__capnote"><span class="lv lv--pic">${esc(F.noteTag)}</span> ${sh.notes.map(k => esc(F.notes[k])).join(' ')}</p>` : '')
+      + `<p class="memv__capl"><span class="lv lv--${m[1]}">${esc(LEVELS[m[1]].name)} <i>${esc(m[2])}</i></span> <span class="is-now">${esc(sh.say)}</span></p>`
+      + `<div class="memv__capnav">${film.shot ? '<button type="button" data-cap="back">← Back</button>' : ''}${film.shot === 2 ? '<button type="button" data-cap="again">↻ Again</button>' : ''}`
+      + (last ? '' : `<button type="button" class="memv__capnext" data-cap="next"${film.running ? ' disabled' : ''}>${esc(sh.next || 'Next →')}</button>`)
+      + `<button type="button" data-cap="end">${esc(F.end[film.shot >= 3 ? 1 : 0])}</button></div>`;
+    capEl.hidden = false; keepsStale = true;
+  }
+  /* the place name "water" stands in the model's block, in its upper right, wherever the block is in the picture (a
+     laptop, a phone, a picture that the student has turned): just inside the block's top right corner at the front */
+  const waterEl = root.querySelector('.memv__place--wout'), wq = { x: 0, y: 0, z: 0 }, wv = new THREE.Vector3();
+  function placeWater() {
+    if (!FM) return;
+    stage.project(wv.set(FM.S.W / 2 - 0.5, FM.S.H / 2 - 0.5, FM.S.D / 2), wq);
+    const w = waterEl.offsetWidth || 60, x = Math.round(Math.max(4, Math.min(stage.W - w - 4, wq.x - w))), y = Math.round(Math.max(4, wq.y));
+    if (waterEl.dataset.at !== x + ',' + y) { waterEl.dataset.at = x + ',' + y; waterEl.style.left = x + 'px'; waterEl.style.top = y + 'px'; waterEl.style.right = 'auto'; keepsStale = true; }
+  }
+  const unplaceWater = () => { waterEl.removeAttribute('data-at'); waterEl.style.left = waterEl.style.top = waterEl.style.right = ''; };
+  /* the film's shots. 0: the start, still (the model has not begun). 1: Start: the model plays until the groups have
+     formed and joined, then waits. 2: it plays until the sheet is whole, then waits. While a shot waits, the water
+     moves and the phospholipids keep their place (form.js). 3 and 4: the cut back to the cell membrane (not a change of
+     the model: the picture changes under the veil), where step 1's head card opens, then its tails card.
+     Back goes to the moment that was kept; Again starts the model again. With Reduce motion each shot is one still. */
+  let fkeep = {}, frun = 0;
+  const CANVAS_AT = stage.renderer.domElement.getAttribute('aria-label');
+  async function formTo(k) {
+    if (!film || film.id !== 'form' || !FM || k < 0 || k >= FILMS.form.shots.length) return;
+    const my = ++frun, F = FM.S, from = film.shot, alive = () => my === frun && film && !closed;
+    const under = async fn => { veilEl.classList.add('is-on'); await sleep(340); if (!alive()) return false; await fn(); applyCam(); cur3().scene.draw(cur3().S.t, stage.cam.position); await sleep(60); if (!alive()) return false; veilEl.classList.remove('is-on'); return true; };
+    /* (while the model shows, the step's own words are not on the page: they are about the cell membrane, 26 nm wide,
+       and the model is not in a cell: the science read of the frames, 28 Nov 2026; css `is-model`) */
+    const model = async () => { root.classList.remove('is-cut'); if (patch !== 'form') { setPatch('form'); await camTo('form', 0); stage.renderer.domElement.setAttribute('aria-label', 'A model in 3D: phospholipids in a block of water.'); } root.classList.add('is-model'); };
+    const play = async goal => {
+      /* (with Reduce motion: the model is run to its next still at once, under the veil) */
+      F.play(goal); frozen = false;
+      if (FAST) { while (!F.atGoal()) { for (let n = 0; n < 150 && !F.atGoal(); n++) F.step(); await sleep(0); if (!alive()) return false; } return true; }
+      while (!F.atGoal()) { await sleep(100); if (!alive()) return false; }
+      return true;
+    };
+    busy = true; namesOn = false; closeCard(); arrowClear();
+    if (k === 0) { if (!(await under(async () => { await model(); F.restart(); frozen = true; fkeep = {}; }))) return; }
+    else if (k <= 2 && (k < from || from >= 3)) {
+      /* back to a moment of the model that was kept (from the cut back: the model is as it was left, the sheet) */
+      if (!(await under(async () => { await model(); if (k < from && from <= 2 && fkeep[k]) F.back(fkeep[k]); frozen = false; }))) return;
+    } else if (k <= 2) {
+      film.shot = k; film.running = true; capDraw(); busy = FAST;
+      if (FAST) { if (!(await under(async () => { await play(k); }))) return; }
+      else if (!(await play(k))) return;
+      fkeep[k] = F.keep(); film.running = false;
+    } else if (from <= 2) {
+      /* the cut back: step 1's own picture stands again */
+      if (!(await under(async () => { setPatch('main'); unplaceWater(); root.classList.remove('is-model'); root.classList.add('is-cut'); frozen = false; await camTo(STEPS[si].view, 0); stage.renderer.domElement.setAttribute('aria-label', CANVAS_AT); }))) return;
+    }
+    film.shot = k; film.running = false; capDraw(); defineNames(); namesOn = true; busy = false;
+    const c = FILMS.form.shots[k].card; if (c) openCard(c);
+  }
   /* the film stops at once (another step, the view closed): everything as a step expects it */
   function filmReset() {
+    frun++; if (patch === 'form') { setPatch('main'); stage.renderer.domElement.setAttribute('aria-label', CANVAS_AT); } unplaceWater(); root.classList.remove('is-form', 'is-model', 'is-cut');
     oTw = null; scene.setOpen(0); frozen = false; film = null; capEl.hidden = true; capEl.innerHTML = ''; arrowClear();
     root.classList.remove('is-film'); stage.renderer.domElement.classList.remove('is-grey');
     root.querySelectorAll('.memv__filmb').forEach(b => b.setAttribute('aria-pressed', 'false'));
@@ -787,13 +884,21 @@ export function openMembrane({ mount = document.body, inGame = false, start = 0,
     if (id === 'mix') {
       const host = root.querySelector('.memv__mix'), b = root.querySelector('.memv__filmb[data-film="mix"]'); if (!host) return;
       if (mix) { mix.stop(); mix = null; host.hidden = true; host.innerHTML = ''; b.setAttribute('aria-pressed', 'false'); return; }
-      const M = await import('./mix.js?v=202611290928'); if (closed || !host.isConnected) return;
+      const M = await import('./mix.js?v=202611292006'); if (closed || !host.isConnected) return;
       host.hidden = false; b.setAttribute('aria-pressed', 'true');
       /* (after each shot the film brings its own buttons into view, above Back and Next) */
       mix = M.makeMix(host, { FAST, film: FILMS.mix, levelName: LEVELS.sl.name });
       return;
     }
     if (film) { endFilm(); return; }
+    if (id === 'form') {
+      const my = token; busy = true; closeCard(); arrowClear(); namesOn = false;
+      if (!FM) { const slow = setTimeout(() => { waitEl.hidden = false; }, 300); await formMake(); clearTimeout(slow); waitEl.hidden = true; }
+      if (my !== token || closed || !FM || film) { busy = false; return; }
+      film = { id: 'form', shot: 0, running: false }; root.classList.add('is-film', 'is-form');
+      const fb = root.querySelector('.memv__filmb[data-film="form"]'); if (fb) fb.setAttribute('aria-pressed', 'true');
+      await formTo(0); return;
+    }
     const my = token; busy = true;
     closeCard(); arrowClear(); namesOn = false;
     film = { id: 'fracture', shot: 0, grey: false }; frozen = true;
@@ -811,6 +916,14 @@ export function openMembrane({ mount = document.body, inGame = false, start = 0,
     capDraw(); defineNames(); namesOn = true; busy = false;
   }
   async function endFilm() {
+    if (film && film.id === 'form') {
+      /* a cut, never a change of the model into the membrane: under the veil if the model is in the picture */
+      const my = ++frun, st = STEPS[si], open = cutBack() ? card : null; busy = true; namesOn = false; capEl.hidden = true;
+      if (patch === 'form') { veilEl.classList.add('is-on'); await sleep(340); if (my !== frun || !film) return; filmReset(); await camTo(st.view, 0); applyCam(); scene.draw(S.t, stage.cam.position); await sleep(60); veilEl.classList.remove('is-on'); }
+      else filmReset();
+      defineNames(); namesOn = true; busy = false; if (open) { card = null; openCard(open); }
+      return;
+    }
     if (!film || busy) return;
     const my = token, st = STEPS[si], g = st.ghost ? 0.13 : 1; busy = true;
     namesOn = false; capEl.hidden = true; arrowClear(); stage.renderer.domElement.classList.remove('is-grey');
@@ -823,7 +936,9 @@ export function openMembrane({ mount = document.body, inGame = false, start = 0,
   capEl.addEventListener('click', e => {
     const g = e.target.closest('[data-grey]');
     if (g && film) { film.grey = g.dataset.grey === '1'; stage.renderer.domElement.classList.toggle('is-grey', film.grey); capEl.querySelectorAll('[data-grey]').forEach(b => b.setAttribute('aria-pressed', String((film.grey ? '1' : '0') === b.dataset.grey))); return; }
-    const b = e.target.closest('[data-cap]'); if (!b || !film || busy) return;
+    const b = e.target.closest('[data-cap]'); if (!b || !film) return;
+    if (film.id === 'form') { const c = b.dataset.cap; if (c === 'end') { endFilm(); return; } if (busy || film.running) return; formTo(c === 'next' ? film.shot + 1 : c === 'back' ? film.shot - 1 : 0); return; }
+    if (busy) return;
     if (b.dataset.cap === 'next') shotTo(film.shot + 1, 1300);
     else if (b.dataset.cap === 'back') shotTo(film.shot - 1, 1100);
     else if (b.dataset.cap === 'end') endFilm();
@@ -900,8 +1015,13 @@ export function openMembrane({ mount = document.body, inGame = false, start = 0,
     focus: g => cur3().scene.focusOf(g),
     tails: () => cur3().scene.tailsNow(),   /* (which kind of tail is lit, and how bright each kind is drawn: tools/membrane-check.mjs J) */
     osmo: () => (A && patch === 'aqp') ? { mode: osmoMode, seed: SEED[osmoMode], still: !!A.stilled, state: A.water.state(), NW: [A.water.NW(1), A.water.NW(-1)], NS: [A.water.NS(1), A.water.NS(-1)], drawnSolutes: A.scene.soluteMesh.count } : null,
-    film: () => film ? { id: film.id, shot: film.shot, grey: film.grey, open: scene.open, frozen, busy } : (mix ? { id: 'mix', shot: mix.shot, state: mix.state() } : null),
+    film: () => film && film.id === 'form' ? { id: 'form', shot: film.shot, running: !!film.running, busy, frozen, patch, q: FM ? FM.S.q : null, atGoal: FM ? FM.S.atGoal() : null } : film ? { id: film.id, shot: film.shot, grey: film.grey, open: scene.open, frozen, busy } : (mix ? { id: 'mix', shot: mix.shot, state: mix.state() } : null),
     startFilm: id => startFilm(id), WATER,
+    /* the film "A bilayer forms in water": to a shot; its model's numbers (every phospholipid's head and direction, its
+       place in the sheet, every drawn water molecule), what is drawn, and where a point of the model is on the screen */
+    formTo: k => formTo(k),
+    formTails: () => FM ? FM.scene.tailsNow() : null,
+    form: () => { if (!FM) return null; const F = FM.S, a = x => Array.from(x); FM.S.hide(); return { join: (({ tipY, ...j }) => j)(F.join()), hid: a(F.hid), gath: a(F.gath), eye: a(F.eye), patch, q: F.q, goal: F.goal, t: F.t, tw: F.tw, steps: F.steps, lsteps: F.lsteps, N: F.N, NW: F.NW, SITES: F.SITES, W: F.W, D: F.D, H: F.H, lit: F.lit, hops: F.hops, px: a(F.px), py: a(F.py), pz: a(F.pz), ux: a(F.ux), uy: a(F.uy), uz: a(F.uz), slot: a(F.slot), wX: a(F.wX), wY: a(F.wY), wZ: a(F.wZ), wAt: a(F.wAt), wWith: a(F.wWith), drawn: FM.scene.counts(), visible: FM.scene.group.visible, mainVisible: scene.group.visible, FORM: FM.FORM, ppn: stage.pxPerNm() }; },
     toScreen: (x, y, z) => { const q = { x: 0, y: 0, z: 0 }; stage.project(new THREE.Vector3(x, y, z), q); return q; }
   };
 
@@ -919,8 +1039,10 @@ export function openMembrane({ mount = document.body, inGame = false, start = 0,
     /* the first step's camera is already there: the veil lifts on it */
     viewName = STEPS[first].view; await camTo(viewName, 0);
     if (STEPS[first].ghost) scene.setGhost(0.13);
-    show(first);
+    await show(first);
     setTimeout(() => { if (!closed) aqpMake(); }, 1200);
+    /* (the door to a film: the step is shown first, then its film opens at its first shot) */
+    if (!closed && film0 && FILMS[film0] && (STEPS[first].films || []).includes(film0)) startFilm(film0);
   })();
   return { close, root };
 }

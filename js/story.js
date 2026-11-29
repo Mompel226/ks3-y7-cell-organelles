@@ -535,7 +535,10 @@ window.STORY = {
         { out: ['phospholipid'], p: [
           ["sl", "B1.1.9", "A phospholipid forms by condensation reactions (each one joins two molecules and releases water): one glycerol links two fatty acids and one phosphate group. A triglyceride (a fat) has three fatty acids instead."]
         ] },
-        { p: [
+        /* (28 Nov 2026, Daniel's "Yes, build it": "by themselves" is shown in one place, the film at step 1 of
+           "The cell membrane: fluid and mosaic", js/membrane/text.js FILMS; this step shows new lipids joining a
+           membrane that exists. `memfilm`: a door to that film, drawn only when the view holds it, quest.js) */
+        { memfilm: 'form', p: [
           ["sl", "B1.1.12", "A phospholipid is amphipathic: its head is hydrophilic (attracted to water) and its tails are hydrophobic (not attracted to water). So in water, phospholipids form a bilayer by themselves."]
         ] }
       ]

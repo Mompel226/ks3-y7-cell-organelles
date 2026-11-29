@@ -27,7 +27,11 @@ export const NAMES = {
   glycolipid: 'glycolipid', lipidTag: 'this phospholipid', protTag: 'this carrier protein',
   aquaporin: 'aquaporin', subunit: 'one subunit', file: 'water in a pore', crossing: 'water crossing the bilayer', solute: 'solute',
   /* the freeze fracture film (FILMS.fracture) */
-  fOuter: 'outer layer, turned back', fInner: 'inner layer: its tails', fBump: 'bump: an integral protein', fHole: 'where a protein was'
+  fOuter: 'outer layer, turned back', fInner: 'inner layer: its tails', fBump: 'bump: an integral protein', fHole: 'where a protein was',
+  /* the film "A bilayer forms in water" (FILMS.form): its other names are step 1's own (head, tails, bilayer). "water"
+     is a place name with no line, in the model and at the cut back (view.js memv__place--w): its molecules move too
+     fast to carry a name, and the cut back's picture draws none */
+  fWater: 'water'
 };
 /* a second, small word on a name (17 Nov 2026): what kind of membrane protein each one is, said where the protein is */
 export const SUBS = { integral: 'integral' };
@@ -41,7 +45,7 @@ export const PLACES = { out: 'Outside the cell', cyt: 'Cytoplasm (inside the cel
    and code): nothing of the guide is folded under More detail, and no line on show needs a card to be understood.
    `subs`: a small second word on a name. `note`: said on the picture itself. `films`: buttons that play FILMS below. */
 export const STEPS = [
-  { title: 'Two layers of phospholipids', view: 'whole', labels: ['head', 'tails', 'bilayer'],
+  { title: 'Two layers of phospholipids', view: 'whole', labels: ['head', 'tails', 'bilayer'], films: ['form'],
     t: `[!] This is a small piece of the cell membrane of an animal cell, {wide} nm wide.
 [sl B2.1.1] Most of its molecules have a round head and two tails: they are phospholipids. In water, phospholipids form two layers naturally: a phospholipid bilayer.
 [x+] The bilayer is about 5 nm thick. Every molecule in this picture is drawn to the same scale: use the scale bar. You can drag the picture to turn it.`,
@@ -153,7 +157,27 @@ export const FILMS = {
       { say: 'In 1970, Frye and Edidin joined a mouse cell and a human cell into one cell.' },
       { say: 'They marked the membrane proteins of each cell with fluorescent antibodies of a different colour (immunofluorescence).' },
       { say: 'After 40 minutes the two colours were mixed over the whole surface of almost every joined cell.' }],
-    key: { mouse: 'proteins of the mouse cell', human: 'proteins of the human cell' }, clock: ['0 minutes', '40 minutes'] }
+    key: { mouse: 'proteins of the mouse cell', human: 'proteins of the human cell' }, clock: ['0 minutes', '40 minutes'] },
+  /* a model in the picture's own 3D (28 Nov 2026; form.js, formscene.js; Daniel's "Yes, build it" to the plan of the
+     places session): step 1 says that phospholipids form a bilayer in water, and its picture is the finished bilayer;
+     here it forms. Three shots of the model, each waiting for the student (the first stands still until Start), then
+     the cut back to the cell membrane, where step 1's head card and tails card open in turn (`card`).
+     Every caption is a sentence the course already has, word for word: shot 1 and shot 3 are the two sentences of the
+     game's smooth ER, step 2 (js/story.js, SL B1.1.12); shot 2 and the cut back are the sentences of step 1's own head
+     card and tails card. The three shots of the model carry the film's own code, B1.1.12 (the statement they show:
+     both science reads asked for it at shot 2); the cut back's two captions keep the cards' code, B2.1.10. The only new words are the two `notes`, which are about the picture and are
+     marked so (`noteTag`); a shot shows the notes it lists (the second one also at the cut back, where the misreading
+     "cells make their membranes this way" is nearest: the science read of the frames, 28 Nov 2026). No number for how
+     long this takes: none is measured here. */
+  form: { btn: 'Watch a bilayer form in water', tag: '[sl B1.1.12]', noteTag: 'About this picture',
+    notes: ['A model: phospholipids in water, not in a cell.', 'In a cell, new phospholipids join a membrane that is already there.'],
+    shots: [
+      { say: 'A phospholipid is amphipathic: its head is hydrophilic (attracted to water) and its tails are hydrophobic (not attracted to water).', labels: ['fHead', 'fTails'], notes: [0, 1], next: 'Start →' },
+      { say: 'The head is attracted to water: it is hydrophilic. The tails are not attracted to water: they are hydrophobic.', labels: [], notes: [0] },
+      { say: 'So in water, phospholipids form a bilayer by themselves.', labels: ['fBilayer'], notes: [0] },
+      { say: 'So the heads face the water on both sides of the membrane.', tag: '[sl B2.1.10]', card: 'head', notes: [1] },
+      { say: 'So the tails face each other in the middle of the membrane.', tag: '[sl B2.1.10]', card: 'tails', notes: [1] }],
+    end: ['Back to the membrane', 'End the film'] }
 };
 
 /* what the picture simplifies: said once, here, under the steps (all beyond the guide) */
@@ -163,6 +187,8 @@ export const SIMPLE = [
   'Lipids. You see one kind of phospholipid, cholesterol and one kind of glycolipid. A real cell membrane has hundreds of kinds of lipid, and its two layers differ in their lipids.',
   'Proteins. They are models made of beads, true in size. Here they fill about 10 % of the area. In the membrane of a red blood cell they fill about one quarter. The aquaporin of step 9 is not a model of beads: it is the measured shape of aquaporin 1.',
   'In steps 1 to 8 the proteins do not work: no ion passes through the channel, and the carrier does not change its shape.',
+  'A bilayer forms (step 1). The film starts with single phospholipids mixed with water, each pointing in its own direction. Some computer models start in the same way. An experiment does not: phospholipids put in water are in groups from the start.',
+  'A bilayer forms (step 1). Each phospholipid moves at random, and the program moves it towards a place in the sheet; the forces between the atoms are not calculated. The film does not show the forces: water molecules are attracted to each other and to the heads much more strongly than to the tails. In the film, a water molecule stays for a time at a head or with another water molecule. When phospholipids are in a group, no water molecule is shown at their tails (in real water, a single phospholipid has water at its tails). The tails are drawn as stiff rods, but real tails bend. So at the end of a piece of bilayer, and where the two pieces join, the tails are drawn bent: they fill the space there, as real tails do. The darker colour between tails is their shadow: it is not a hole, and it is not water. Only about 1 in 100 of the water molecules is shown: water fills the whole block. The block is cut from more water with more phospholipids: a single molecule that reaches a wall of the block changes direction, and a piece of bilayer continues past the wall.',
   'Freeze fracture (step 5). In the film the outer layer is turned back, so that you see both split faces; in the real method the two halves come apart. All three integral proteins stay with the layer on the cytoplasm side here; in a real split membrane some stay with the other layer. "No colour" only takes the colours out of the picture: a real electron micrograph shows the bumps, not each tail.',
   'The two cells joined (step 6). The film is a drawing of the joined cell\'s surface. Each dot stands for many proteins. The dots move at random, as the proteins of this picture do.',
   'Protein movement. All four proteins have the same diffusion coefficient here, {ratio} times smaller than the phospholipids\'. In cells it differs from protein to protein (about 5 to 50 times smaller than the lipids\'), and the cytoskeleton holds some proteins in one region.',

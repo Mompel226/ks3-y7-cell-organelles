@@ -7,17 +7,17 @@
    What to press stands ON the 3D part it acts on (hot buttons, memory year7-text-and-instructions), and is also
    written, highlighted, in the step. On a phone the panel is a sheet at the bottom; the world is above it.
    ============================================================ */
-import { ICON } from './icons.js?v=202611290928';
-import { state, COST } from './state.js?v=202611290928';
-import { sound } from './sound.js?v=202611290928';
-import { finalLine } from './final.js?v=202611290928';
+import { ICON } from './icons.js?v=202611292006';
+import { state, COST } from './state.js?v=202611292006';
+import { sound } from './sound.js?v=202611292006';
+import { finalLine } from './final.js?v=202611292006';
 /* See the real thing (lens.js) is fetched a few seconds after the page, not with it (5 Nov 2026, speed: it brings the
    3D model loader); a place's end card adds its button as soon as it is here */
 let HAS_LENS = null;
-const lensReady = new Promise(res => setTimeout(() => import('./lens.js?v=202611290928').then(m => { HAS_LENS = m.HAS_LENS; res(m); }, () => res(null)), 3000));
-import { simpleCard } from './simplecard.js?v=202611290928';
-import { course, setCourse, levelSwitch, boxLines, level } from './iblevel.js?v=202611290928';
-import { WORDS, pick } from './coursewords.js?v=202611290928';
+const lensReady = new Promise(res => setTimeout(() => import('./lens.js?v=202611292006').then(m => { HAS_LENS = m.HAS_LENS; res(m); }, () => res(null)), 3000));
+import { simpleCard } from './simplecard.js?v=202611292006';
+import { course, setCourse, levelSwitch, boxLines, level } from './iblevel.js?v=202611292006';
+import { WORDS, pick } from './coursewords.js?v=202611292006';
 const HOT_OFF = 26, HOT_UP = 18;     /* px: a button beside its part (r, l), above or below it (t, b): the length of its line */
 
 const R = window.REV, { $, $$, h, esc } = R;
@@ -348,6 +348,14 @@ export class Quest {
        The words name the process and where; never the plant cell's own button, which follows the course there. */
     const PLANT = { osmosis: ['membrane', '🌱 A plant cell: osmosis through its cell membrane →'], active: ['membrane', '🌱 A plant cell: active transport of nitrate ions through its cell membrane →'] };   /* (the science read, 20 Nov: "A plant cell", which the reader of an animal cell's step has not met; "through", 0610's word; the scene's own example, nitrate ions, named, because the step beside the door is about amino acids) */
     let plantAt = null;
+    /* a door to a film of "The cell membrane: fluid and mosaic" (story.js `memfilm`; 28 Nov 2026, Daniel's "Yes,
+       build it"): the smooth ER's step 2 says "in water, phospholipids form a bilayer by themselves" and shows new
+       lipids joining a membrane that exists; the view's step 1 has the film that shows a bilayer form. The view says
+       which films it has (js/membrane/text.js FILMS, a file that imports nothing, asked for when a place with such a
+       door first draws its boxes): where that film is not there, no door is drawn. main.js opens the view at step 1
+       with the film at its first shot ('memview', detail.film). */
+    const MEMFILM = { form: '🧬 Watch a bilayer form in water →' };
+    let memFilms = null;
     const outDoor = (k, c) => { const [href, t, ib, hl] = OUT[k], say = t + (c === 'ib' && ib ? ib : '');
       return `<a class="step__ibdoor step__lvout${hl ? ' iblv-hlonly' : ''}" data-out="${k}" href="${href}" target="_blank" rel="noopener" aria-label="${say.replace(/^\S+ /, '')} (opens in a new tab)">${say} ↗</a>`; };
     const saved = R.store.get('courseLv', null), LV = Object.assign({ igcse: false, ib: !saved && R.store.get('ibon', false) === true }, saved || {});
@@ -355,7 +363,7 @@ export class Quest {
     /* the IB pass: the first time, the course is IB; a pupil who then switches it off keeps that choice */
     if (ibPass() && !R.store.get('ibpassLv', false)) { LV.ib = true; R.store.set('courseLv', LV); R.store.set('ibpassLv', true); }
     /* its doors into "From glucose to ATP" now show: the view's code may come (main.js warms it, never before a door shows) */
-    if (C.ib.some(b => b && (b.ch != null || b.mem))) document.dispatchEvent(new CustomEvent('ib-door'));
+    if (C.ib.some(b => b && (b.ch != null || b.mem || b.memfilm))) document.dispatchEvent(new CustomEvent('ib-door'));
     /* with IB on, the IB level beside the switches, "IB level: SL · HL" (js/game/iblevel.js; Daniel, 16 Nov 2026: "there
        is no SL HL toggle … my SL students … are struggling"): at SL the HL lines are hidden, here and everywhere */
     const bar = h('div', { class: 'qp__lv' }, '<span class="qp__lvk">Your course</span>' + ['igcse', 'ib'].map(c =>
@@ -385,6 +393,7 @@ export class Quest {
             + boxLines(lines, { scope: l => l.lv === 'n' || l.lv === 'x' })
             + (b.film ? `<button type="button" class="step__ibdoor step__lvfilm${b.filmAt ? ' iblv-hlonly' : ''}" data-film="${b.film}"${b.filmAt ? ` data-code="${b.filmAt}"` : ''}>${b.filmAt ? FILMAT[b.filmAt] : FILM[b.film]}</button>` : '')
             + (b.mem ? '<button type="button" class="step__ibdoor step__lvmem">🧬 The cell membrane: fluid and mosaic →</button>' : '')
+            + (b.memfilm && MEMFILM[b.memfilm] && memFilms && memFilms[b.memfilm] ? `<button type="button" class="step__ibdoor step__lvmem" data-mfilm="${b.memfilm}">${MEMFILM[b.memfilm]}</button>` : '')
             + (b.bench ? '<button type="button" class="step__ibdoor step__lvbench">🧪 IB investigation: heat and time →</button>' : '')
             + (b.frac ? '<button type="button" class="step__ibdoor step__lvfrac">🧪 Cell fractionation lab: how organelles were separated →</button>' : '')
             + (b.out || []).map(k => outDoor(k, c)).join('')
@@ -415,7 +424,7 @@ export class Quest {
       if (e.target.closest('.step__lvfrac')) { document.dispatchEvent(new CustomEvent('ibview2', { detail: { view: 'fractionation' } })); return; }
       if (f) document.dispatchEvent(new CustomEvent('coursefilm', { detail: { film: f.dataset.film, id, code: f.dataset.code || '' } }));
       else if (d) document.dispatchEvent(new CustomEvent('ibview', { detail: { ch: +d.dataset.ch } }));
-      else if (m) document.dispatchEvent(new CustomEvent('memview'));
+      else if (m) document.dispatchEvent(new CustomEvent('memview', m.dataset.mfilm ? { detail: { start: 0, film: m.dataset.mfilm } } : undefined));
     });
     /* a switch pressed anywhere else (the plant cell, another tab): this place follows (Daniel, 16 Nov 2026: "when you
        toggle IB anywhere, it toggles IB everywhere") */
@@ -430,7 +439,9 @@ export class Quest {
     document.addEventListener('iblevel', relevel);
     draw();
     /* (the plant cell's list of what a door may open: the boxes are drawn again with their doors when it has come) */
-    if ([...C.igcse, ...C.ib].some(b => b && b.plant)) import('../plant/doors.js?v=202611290928').then(m => { plantAt = m.OPEN_AT || {}; if (bar.isConnected) draw(); }, () => {});
+    if ([...C.igcse, ...C.ib].some(b => b && b.plant)) import('../plant/doors.js?v=202611292006').then(m => { plantAt = m.OPEN_AT || {}; if (bar.isConnected) draw(); }, () => {});
+    /* (the membrane view's list of films, for a door to one of them) */
+    if (C.ib.some(b => b && b.memfilm)) import('../membrane/text.js?v=202611292006').then(m => { memFilms = m.FILMS || {}; if (bar.isConnected) draw(); }, () => {});
   }
   /* ---------------- the course's own word on every button (19 Nov 2026; js/game/coursewords.js has Daniel's words)
      wordNow: a button's word for the course that is on at this place, IB's at the student's level. wordsPaint: every

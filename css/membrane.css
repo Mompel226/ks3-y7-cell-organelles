@@ -249,6 +249,33 @@ html.memv-open,html.memv-open body{overflow:hidden}
 .memv__cap button:hover{border-color:#FFD27A;color:#FFD27A}
 .memv__cap .memv__capnext{background:#FFD27A;border-color:#F0B43A;color:#1b1640}
 .memv__cap .memv__capnext:hover{color:#1b1640;filter:brightness(1.06)}
+/* the film "A bilayer forms in water" (28 Nov 2026): its notes about the picture stand above the caption, marked as
+   notes (not course lines); its Next waits while a shot plays */
+.memv__cap .memv__capnote{font-size:13.5px;line-height:1.35;font-weight:600;color:#D4DAFF;margin:0 0 6px}
+.memv__cap .lv--pic{color:#C4ECFF;background:rgba(88,189,240,.18);box-shadow:inset 0 0 0 1px rgba(120,205,250,.55)}
+.memv__cap button[disabled]{opacity:.45;cursor:default;pointer-events:none}
+/* (a wide window: this film's caption is a narrower column at the left, so that the block of water stands clear of it,
+   also in a window 1280 px wide; a phone has the caption under the picture: the rule above that query) */
+@media (min-width:861px) and (min-aspect-ratio:4/5){.memv.is-form .memv__cap{width:min(41%,348px)}}
+/* while the film's MODEL shows (its first three shots): the step's own words are about the cell membrane, so they are
+   not on the page (they stand again at the cut back); the page's own Back and Next step are dimmed: the film's Next is
+   the way on (the science read of the frames, 28 Nov 2026) */
+.memv.is-model .memv__text>p,.memv.is-model .memv__text>.memv__find,.memv.is-model .memv__text>.memv__fold,.memv.is-model .memv__text--more{display:none}
+.memv.is-model .memv__do{opacity:.4}
+/* (and of "What this picture simplifies" only the film's own entries: the membrane's entry on speed gives a time scale,
+   and the film gives no time) */
+.memv.is-model .memv__simple li:not([data-film]){display:none}
+/* "water" is a place name with no line. In the film's model it stands in the block's upper right (its molecules move
+   too fast to carry a name: on a phone the name hopped from one to the next). At the cut back to the cell membrane the
+   captions say "face the water" and that picture draws no water (the list of what it simplifies says so): there it
+   stands on each side of the membrane, at the right (a line would end on nothing: the second science read, 28 Nov 2026) */
+.memv__place--w{display:none;left:auto;right:14px}
+.memv__place--wout{top:13%}
+.memv__place--win{bottom:12%}
+.memv.is-film.is-cut .memv__place--w,.memv.is-film.is-model .memv__place--wout{display:block}
+/* (a phone, the cut back: "water" above at the right; below in the middle, above the scale bar's row, where it read
+   "10 nm water": the pins of the step's names stand at the lower corners) */
+@media (max-width:860px),(max-aspect-ratio:4/5){.memv .memv__place--wout{right:6px;top:6px}.memv .memv__place--win{left:50%;right:auto;bottom:34px;transform:translateX(-50%)}}
 .memv__capg button{border-radius:8px;padding:6px 10px;font-size:14.5px}
 .memv__capg button+button{margin-left:-8px;border-top-left-radius:0;border-bottom-left-radius:0}
 .memv__capg button:first-child{border-top-right-radius:0;border-bottom-right-radius:0}
