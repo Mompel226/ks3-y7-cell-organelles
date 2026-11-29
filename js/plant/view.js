@@ -21,11 +21,11 @@
    14), drawn by the game's own js/checks.js.
    ============================================================ */
 import * as THREE from '../vendor/three/build/three.module.min.js?v=0.185.1';
-import { makeStage, smooth } from '../ib/stage.js?v=202611282133';
-import { gameLook } from './look.js?v=202611282133';
-import { course, setCourse, level, levelSwitch, boxLines } from '../game/iblevel.js?v=202611282133';
-import { OPEN_AT } from './doors.js?v=202611282133';
-import { STEPS, LOOP, LOOPBACK, TITLE, KIND, DONE, FACT, CHECKS, TASK, XKEY, COURSE, LVNOTE, FILMS, FILMSIZE, MEMSCENES, EQS, WORDS, wordOf, STATE, NAMES as PNAMES, nameOf } from './text.js?v=202611282133';
+import { makeStage, smooth } from '../ib/stage.js?v=202611290928';
+import { gameLook } from './look.js?v=202611290928';
+import { course, setCourse, level, levelSwitch, boxLines } from '../game/iblevel.js?v=202611290928';
+import { OPEN_AT } from './doors.js?v=202611290928';
+import { STEPS, LOOP, LOOPBACK, TITLE, KIND, DONE, FACT, CHECKS, TASK, XKEY, COURSE, LVNOTE, FILMS, FILMSIZE, MEMSCENES, EQS, WORDS, wordOf, STATE, NAMES as PNAMES, nameOf } from './text.js?v=202611290928';
 
 const R = window.REV;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -37,12 +37,12 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('cellgame.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('cellgame.' + k, JSON.stringify(v)); } catch (e) { /* a private window: this visit only */ } }
 };
-const SCENES = { leaf: () => import('./leaf.js?v=202611282133'), potato: () => import('./potato.js?v=202611282133'), gut: () => import('./gut.js?v=202611282133'), ring: () => import('./ring.js?v=202611282133') };
+const SCENES = { leaf: () => import('./leaf.js?v=202611290928'), potato: () => import('./potato.js?v=202611290928'), gut: () => import('./gut.js?v=202611290928'), ring: () => import('./ring.js?v=202611290928') };
 
 /* its own styles: fetched with the view, never with the game's page */
 function styles() {
   let l = document.querySelector('link[data-plantcss]');
-  if (!l) { l = document.createElement('link'); l.rel = 'stylesheet'; l.dataset.plantcss = '1'; l.href = new URL('../../css/plant.css?v=202611282133', import.meta.url).href; document.head.appendChild(l); }
+  if (!l) { l = document.createElement('link'); l.rel = 'stylesheet'; l.dataset.plantcss = '1'; l.href = new URL('../../css/plant.css?v=202611290928', import.meta.url).href; document.head.appendChild(l); }
   return l;
 }
 /* the game calls this when a door first shows, never before: the view's code and styles and its first picture's code
@@ -156,7 +156,7 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
     filmFrame(performance.now()); memFrame(dt); if (!wWhere.hidden) drawWhere(); if (!wEq.hidden) drawEq();
     if (at.rest && !tw && scene.group) lookForHidden();
     /* no name, and no name's line, over a molecule (the scene says where they are) */
-    stage.setAvoid((scene.avoid ? scene.avoid() : []).concat(film || memOn ? routeAv : []));
+    stage.setAvoid((scene.avoid ? scene.avoid() : []).concat(film || memOn ? routeAv : [], memOn ? routeB : []));
     /* the buttons on the parts follow them; no name stands on a button */
     const ko = [];
     { const sig = cur + '|' + hots.map(h => h.label).join('|'); if (sig !== markSig) { markSig = sig; marksPaint(); } }
@@ -570,7 +570,8 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
   const wTag = document.createElement('div'); wTag.className = 'plv__mtag'; wTag.hidden = true; wTag.setAttribute('aria-hidden', 'true'); wTag.innerHTML = '<i></i><span></span>';
   const wArrow = document.createElementNS(SVGNS, 'svg'); wArrow.setAttribute('class', 'plv__warrow'); wArrow.setAttribute('aria-hidden', 'true');
   stageEl.append(wArrow, wTag, wCap);
-  let film = null, ftok = 0, routeAv = [], tagSide = 'r', tagW = 0;
+  /* (routeB: a scene's second arrow, the way of a molecule that is not the followed one: memflow.js memStill `other`) */
+  let film = null, ftok = 0, routeAv = [], routeB = [], tagSide = 'r', tagW = 0;
   const FILM_T = 6.4;      /* the film's time in a still */
   /* the sentence a piece of a line is in (pieces of one sentence are shown together) */
   const sentOf = (line, part) => { const i = line.indexOf(part); return (line.slice(0, Math.max(0, i)).match(/[.:]\s/g) || []).length; };
@@ -656,8 +657,17 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
     if (N.keep) taken.push(...N.keep);
     stageEl.querySelectorAll('.plv__zoom:not([hidden]) .plv__zb, .plv__wcap:not([hidden]), .plv__card:not([hidden]), .plv__board:not([hidden]) .plv__bside, .plv__board:not([hidden]) .plv__bmid:not([hidden]), .plv__board:not([hidden]) .plv__bkey').forEach(el => { const b = el.getBoundingClientRect(); if (b.width) taken.push({ l: b.left - s0.left - 4, r: b.right - s0.left + 4, t: b.top - s0.top - 4, b: b.bottom - s0.top + 4 }); });
     /* where the name would stand: beside the molecule (r, l) on a level line, or above or below it (u, d) on an upright one */
-    const boxOf = (sd, g) => sd === 'r' ? { l: q[0] + g, t: q[1] - h / 2 } : sd === 'l' ? { l: q[0] - g - w, t: q[1] - h / 2 } : sd === 'u' ? { l: q[0] - w / 2, t: q[1] - g - h } : { l: q[0] - w / 2, t: q[1] + g };
-    const fits = (sd, g) => { const o = boxOf(sd, g), b = { l: o.l, r: o.l + w, t: o.t - 3, b: o.t + h + 3 }; return b.l > 6 && b.r < stage.W - 6 && b.t > 6 && b.b < stage.H - 40 && !taken.some(k => b.l < k.r && b.r > k.l && b.t < k.b && b.b > k.t); };
+    /* (29 Nov 2026: above or below a molecule that is near the picture's side edge, the name moves in from the edge and its
+       upright line stays on the molecule: a phone's still had a molecule 59 px from the edge, its name 110 px wide, the
+       protein beside it, and so no name at all) */
+    const inX = l => Math.max(8, Math.min(stage.W - 8 - w, l));
+    const boxOf = (sd, g) => sd === 'r' ? { l: q[0] + g, t: q[1] - h / 2 } : sd === 'l' ? { l: q[0] - g - w, t: q[1] - h / 2 } : sd === 'u' ? { l: inX(q[0] - w / 2), t: q[1] - g - h } : { l: inX(q[0] - w / 2), t: q[1] + g };
+    /* (28 Nov 2026, a scene at the membrane: nor does the tag's own LINE cross a name or a name's line: on a phone the
+       line of "water molecule" ran through the words "channel protein for water", on a laptop across that name's line) */
+    let strict = true;
+    const names = N.keep !== undefined ? stage.labelState().filter(x => x.on && x.box).flatMap(x => [x.box].concat(x.p ? [x.p[0] < x.box.l ? { l: x.p[0] - 2, r: x.box.l, t: x.p[1] - 3, b: x.p[1] + 3 } : { l: x.box.r, r: x.p[0] + 2, t: x.p[1] - 3, b: x.p[1] + 3 }] : [])) : [];
+    const lineOf = (sd, o) => sd === 'u' ? { l: q[0] - 1, r: q[0] + 1, t: o.t + h, b: q[1] } : sd === 'd' ? { l: q[0] - 1, r: q[0] + 1, t: q[1], b: o.t } : sd === 'r' ? { l: q[0], r: o.l, t: q[1] - 1, b: q[1] + 1 } : { l: o.l + w, r: q[0], t: q[1] - 1, b: q[1] + 1 };
+    const fits = (sd, g) => { const o = boxOf(sd, g), b = { l: o.l, r: o.l + w, t: o.t - 3, b: o.t + h + 3 }, ln = lineOf(sd, o); return b.l > 6 && b.r < stage.W - 6 && b.t > 6 && b.b < stage.H - 40 && ((sd !== 'u' && sd !== 'd') || Math.abs(q[0] - (o.l + w / 2)) <= w / 2 - 9) && !taken.some(k => b.l < k.r && b.r > k.l && b.t < k.b && b.b > k.t) && !(strict && names.some(k => ln.l < k.r && ln.r > k.l && ln.t < k.b && ln.b > k.t)); };
     /* its side first, then the other side, then longer lines, then above or below; never over a name (then it waits,
        hidden, a moment) */
     const other = { r: 'l', l: 'r', u: 'd', d: 'u' }[tagSide];
@@ -671,9 +681,13 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
     if (N.keep) N.keep.forEach(k => { if (q[0] > k.l && q[0] < k.r && q[1] > k.t && q[1] < k.b) TRY.unshift(['u', q[1] - k.t + 10], ['d', k.b - q[1] + 10]); });
     /* clear of its own way first; else clear of the names only */
     taken.push(...way); let pick = TRY.find(([sd, g]) => fits(sd, g)); taken.length -= way.length; if (!pick) pick = TRY.find(([sd, g]) => fits(sd, g));
+    /* (no place whose line crosses no name: then a line across a name's line, as before 29 Nov 2026, is better than a
+       particle with no name: a short laptop window's still of active transport had none) */
+    if (!pick && names.length) { strict = false; pick = TRY.find(([sd, g]) => fits(sd, g)); }
     if (!pick) { wTag.hidden = true; return; }
     tagSide = pick[0]; const g = pick[1], o = boxOf(tagSide, g), up = tagSide === 'u' || tagSide === 'd';
     wTag.className = 'plv__mtag is-' + tagSide; wTag.firstChild.style.width = up ? '2px' : g + 'px'; wTag.firstChild.style.height = up ? g + 'px' : '2px';
+    { const dx = up ? q[0] - (o.l + w / 2) : 0; wTag.firstChild.style.transform = Math.abs(dx) > 0.5 ? `translateX(${dx.toFixed(1)}px)` : ''; }
     wTag.style.transform = up ? `translate(${o.l.toFixed(1)}px, ${(tagSide === 'u' ? o.t : q[1]).toFixed(1)}px)` : `translate(${(tagSide === 'r' ? q[0] : o.l).toFixed(1)}px, ${q[1].toFixed(1)}px) translate(0, -50%)`;
   }
   /* a still's arrow: one filled shape along the hero's way, its head at the end (memory
@@ -763,24 +777,29 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
     if (b && +b.textContent !== c.out) { b.textContent = c.out; b.classList.remove('is-tick'); void b.offsetWidth; b.classList.add('is-tick'); }
   }
   /* the followed particle's way so far: a soft line that fades towards its start (its random movement, seen) */
-  function drawTrail(pts) {
-    if (!pts || pts.length < 3) { if (wTrail.firstChild) wTrail.innerHTML = ''; return; }
-    const P = pts.map(p => stage.project(p)), n = P.length, B = 5; let h = '';
-    for (let b = 0; b < B; b++) { const i0 = Math.floor(b * (n - 1) / B), i1 = Math.floor((b + 1) * (n - 1) / B); if (i1 <= i0) continue;
-      h += `<polyline points="${P.slice(i0, i1 + 1).map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ')}" style="opacity:${(0.1 + 0.5 * (b + 1) / B).toFixed(2)}"/>`; }
-    wTrail.innerHTML = h;
+  /* (pts2: the way so far of a scene's second followed particle, a glucose molecule that turns at the membrane) */
+  function drawTrail(pts, pts2) {
+    const one = pts => { if (!pts || pts.length < 3) return '';
+      const P = pts.map(p => stage.project(p)), n = P.length, B = 5; let h = '';
+      for (let b = 0; b < B; b++) { const i0 = Math.floor(b * (n - 1) / B), i1 = Math.floor((b + 1) * (n - 1) / B); if (i1 <= i0) continue;
+        h += `<polyline points="${P.slice(i0, i1 + 1).map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ')}" style="opacity:${(0.1 + 0.5 * (b + 1) / B).toFixed(2)}"/>`; }
+      return h; };
+    const h = one(pts) + one(pts2); if (h || wTrail.firstChild) wTrail.innerHTML = h;
   }
   /* a still's arrow in a scene: the followed particle's true way, turns and all, as one band of fixed width with round
      joins and a head of fixed size (a random way has sharp turns: the films' band, drawn from its two edges, made a
      spike at each, like a second arrowhead: the science read, 17 Nov 2026) */
-  function drawWay(route) {
-    if (!route || route.length < 3) { if (wArrow.firstChild) wArrow.innerHTML = ''; return; }
-    const P = route.map(a => stage.project(a.p)).filter(q => q[2]).map(q => [q[0], q[1]]); if (P.length < 3) { wArrow.innerHTML = ''; return; }
-    /* the head: 20 px long, 22 px wide, along the last 14 px of the way; the band stops at its base */
-    const e = P[P.length - 1]; let k = P.length - 2; while (k > 0 && Math.hypot(e[0] - P[k][0], e[1] - P[k][1]) < 16) k--;
-    const b = P[k], dx = e[0] - b[0], dy = e[1] - b[1], l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, tip = [e[0] + ux * 6, e[1] + uy * 6], base = [e[0] - ux * 14, e[1] - uy * 14];
-    const pts = P.slice(0, k + 1).concat([base]).map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' '), f = q => q[0].toFixed(1) + ' ' + q[1].toFixed(1);
-    wArrow.innerHTML = `<polyline class="plv__wayb" points="${pts}"/><polyline class="plv__way" points="${pts}"/><path class="plv__wayh" d="M${f(tip)} L${f([base[0] - uy * 11, base[1] + ux * 11])} L${f([base[0] + uy * 11, base[1] - ux * 11])} Z"/>`;
+  /* (route2, 28 Nov 2026: a second, thinner arrow, the true way of a molecule that is not the followed one: in osmosis a
+     glucose molecule that turned at the membrane, or a water molecule that crossed out of the cytoplasm) */
+  function drawWay(route, route2) {
+    const one = (route, thin) => { if (!route || route.length < 3) return '';
+      const P = route.map(a => stage.project(a.p)).filter(q => q[2]).map(q => [q[0], q[1]]); if (P.length < 3) return '';
+      /* the head: 20 px long, 22 px wide, along the last 14 px of the way; the band stops at its base (the thinner arrow: two thirds of each) */
+      const z = thin ? 0.66 : 1, e = P[P.length - 1]; let k = P.length - 2; while (k > 0 && Math.hypot(e[0] - P[k][0], e[1] - P[k][1]) < 16 * z) k--;
+      const b = P[k], dx = e[0] - b[0], dy = e[1] - b[1], l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, tip = [e[0] + ux * 6 * z, e[1] + uy * 6 * z], base = [e[0] - ux * 14 * z, e[1] - uy * 14 * z];
+      const pts = P.slice(0, k + 1).concat([base]).map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' '), f = q => q[0].toFixed(1) + ' ' + q[1].toFixed(1), c = thin ? ' is-2' : '';
+      return `<polyline class="plv__wayb${c}" points="${pts}"/><polyline class="plv__way${c}" points="${pts}"/><path class="plv__wayh${c}" d="M${f(tip)} L${f([base[0] - uy * 11 * z, base[1] + ux * 11 * z])} L${f([base[0] + uy * 11 * z, base[1] - ux * 11 * z])} Z"/>`; };
+    const h = one(route2, true) + one(route, false); if (h || wArrow.firstChild) wArrow.innerHTML = h;
   }
   const memWait = (ms, my) => new Promise(r => setTimeout(r, ms)).then(() => my === mtok);
   async function memPlay(k, from = 0) {
@@ -796,13 +815,14 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
       wCap.classList.add('is-out'); if (!(await memWait(FAST || wCap.hidden ? 0 : 180, my))) return;
       wCap.innerHTML = memCapHTML(k, i); wCap.hidden = false; wCap.classList.toggle('is-later', i > 0); if (R) R.terms(wCap); requestAnimationFrame(() => wCap.classList.remove('is-out'));
       /* a still: the scene at this beat's own second, the counter counting from the beat it first shows in */
-      if (FAST) { sm.still(k, bt.still, { phone, at: bt.stillAt, mark: mark > 0 && i >= mark ? D.beats[mark - 1].still : null }); routeAv = (sm.now.arrowW || []).map((p, n) => ({ p, id: 'mr' + n })); }
+      if (FAST) { sm.still(k, bt.still, { phone, at: bt.stillAt, mark: mark > 0 && i >= mark ? D.beats[mark - 1].still : null, other: bt.other }); routeAv = (sm.now.arrowW || []).map((p, n) => ({ p, id: 'mr' + n })); routeB = (sm.now.arrow2W || []).map((p, n) => ({ p, id: 'ms' + n })); }
       if (i === from) {
         if (!FAST && (fresh || from === 0)) sm.start(k, { phone });
         /* (the camera goes to the scene's own view; already there, Watch again, it only waits a moment) */
         wBoard.hidden = true; moving(); await tweenTo({ to: { cam: sm.views[k], mem: 1 }, ms: K.cam === sm.views[k] ? 350 : 2600 }); if (my !== mtok) return;
       }
       paintBoard(k, i); rest(bt.names);
+      if (!FAST) sm.second(bt.other);
       if (bt.board && !FAST) sm.mark();
       memOn.ready = true; memOn.t0 = performance.now(); memOn.crossed = false;
       /* Next once the picture has shown what the lit words say */
@@ -821,7 +841,7 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
   }
   /* a scene stops (a press, the step left, the course switched off): back: the camera returns to the step's own view */
   function memStop(back) {
-    if (!memOn) return; mtok++; memOn = null; routeAv = [];
+    if (!memOn) return; mtok++; memOn = null; routeAv = []; routeB = [];
     wCap.hidden = true; wCap.classList.remove('is-later'); wTag.hidden = true; wBoard.hidden = true; wArrow.innerHTML = ''; wTrail.innerHTML = ''; root.classList.remove('plv--film', 'plv--mem'); setSceneButtons();
     if (scene && scene.mem) scene.mem.stop();
     if (back && memStep()) { const m = motion('membrane'), my = token; moving(); tweenTo({ to: { cam: knobsAfter(cur).cam, mem: 0 }, ms: 2200 }).then(() => { if (!memOn && my === token && memStep()) rest(m.labs, m); }); }
@@ -835,11 +855,12 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
     if (memOn.ready && N.crossed && N.on) memOn.crossed = true;
     /* (the process word comes when the particle is in the membrane, or in the carrier, and stays after it; a still of
        such a beat is taken at that moment: memflow.js still) */
-    tagWords = bt.tagIn && (N.inMembrane || N.crossed) ? bt.tagIn : bt.tag;
-    /* (its name never lies over the carrier it passes through) */
-    let keep = null; if (sm.sim && sm.sim.car) { const c = stage.project(sm.centre()), ppn = stage.pxPerNm(); keep = [{ l: c[0] - sm.carrierSize[1] / 2 * ppn - 4, r: c[0] + sm.carrierSize[1] / 2 * ppn + 4, t: c[1] - sm.carrierSize[0] / 2 * ppn, b: c[1] + sm.carrierSize[0] / 2 * ppn }]; }
+    /* (never on a molecule that is followed OUT of the cytoplasm: the process is the net movement into it) */
+    tagWords = bt.tagIn && N.into !== -1 && (N.inMembrane || N.crossed) ? bt.tagIn : bt.tag;
+    /* (its name never lies over the carrier, or the channel protein, that it passes through) */
+    let keep = null; if (sm.sim && (sm.sim.car || sm.sim.chan)) { const c = stage.project(sm.centre()), ppn = stage.pxPerNm(), sz = sm.sim.car ? sm.carrierSize : sm.channelSize; keep = [{ l: c[0] - sz[1] / 2 * ppn - 4, r: c[0] + sz[1] / 2 * ppn + 4, t: c[1] - sz[0] / 2 * ppn, b: c[1] + sz[0] / 2 * ppn }]; }
     placeTag(memOn.ready && N.on ? { hero: N.hero, words: tagWords, keep } : null);
-    drawTrail(!FAST && memOn.ready ? N.trail : null); drawWay(FAST && memOn.ready ? routeAv : null);
+    drawTrail(!FAST && memOn.ready ? N.trail : null, !FAST && memOn.ready ? N.trail2 : null); drawWay(FAST && memOn.ready ? routeAv : null, FAST && memOn.ready ? routeB : null);
     placeBoard(); if (memOn.ready && bt.board) memBoardNumbers();
   }
   wCap.addEventListener('click', e => { if (e.target.closest('.plv__wx')) { filmStop(true); memStop(true); } });
@@ -1305,10 +1326,12 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
     filmNear: () => scene && scene.film && scene.film.near ? Object.assign(scene.film.near(), { perNm: stage.pxPerNm(), stage: [stage.W, stage.H] }) : null,
     /* a scene at the membrane (tools/plant-check.mjs K, tools/plant-scenes.mjs): which, its beat, has the camera arrived,
        is Next shown, the counter, what is drawn on each side, the followed particle's name and place */
-    mem: () => memOn ? { k: memOn.k, i: memOn.i, n: MEMSCENES[memOn.k].beats.length, ready: !!memOn.ready, next: !!wCap.querySelector('.plv__wnav:not([hidden])'), cam: K.cam, counts: scene.mem.counts(), census: scene.mem.census(), time: scene.mem.time, heroState: scene.mem.heroState, route: routeAv.map(a => stage.project(a.p)),
+    mem: () => memOn ? { k: memOn.k, i: memOn.i, n: MEMSCENES[memOn.k].beats.length, ready: !!memOn.ready, next: !!wCap.querySelector('.plv__wnav:not([hidden])'), cam: K.cam, counts: scene.mem.counts(), census: scene.mem.census(), time: scene.mem.time, heroState: scene.mem.heroState, pore: scene.mem.pore(), route: routeAv.map(a => stage.project(a.p)), route2: routeB.map(a => stage.project(a.p)), into: scene.mem.now.into, trail2: (scene.mem.now.trail2 || []).length,
       tag: wTag.hidden ? '' : wTag.lastChild.textContent, hero: scene.mem.now.on ? stage.project(scene.mem.now.hero) : null, say: wCap.querySelector('.plv__wsay') ? wCap.querySelector('.plv__wsay').textContent : '', lit: [...wCap.querySelectorAll('.plv__wnow')].map(x => x.textContent), carrier: scene.mem.now.carrier } : null,
     memCheck: phone => scene && scene.mem ? scene.mem.check(phone) : null, memSizes: () => scene && scene.mem ? scene.mem.sizes() : null, memObstacles: () => scene && scene.mem ? scene.mem.obstacles : null,
     memPlay: k => memPlay(k), memStop: () => memStop(true), memMid: () => scene.mem.centre(), memHalf: () => scene.mem.half,
+    /* the channel protein for water, as it stands in the picture now (px): its middle, its width through the membrane, its height along it */
+    memChannel: () => { if (!scene || !scene.mem || !scene.mem.channel) return null; const c = stage.project(scene.mem.channel.getWorldPosition(new THREE.Vector3())), ppn = stage.pxPerNm(), z = scene.mem.channelSize; return { x: c[0], y: c[1], w: z[1] * ppn, h: (z[0] - 0.5) * ppn, shown: !!scene.mem.channel.visible }; },
     /* the starch picture now (tools/plant-check.mjs N): the rings of the chain, the water molecules from its joins */
     starch: () => (scene && scene.starchNow ? scene.starchNow() : null),
     /* the atoms of one join (tools/plant-check.mjs Q); h: a moment of the play, held */

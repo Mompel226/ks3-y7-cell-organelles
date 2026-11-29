@@ -37,13 +37,13 @@
    thylakoid, on which names stand on the picture: named).
    ============================================================ */
 import * as THREE from '../vendor/three/build/three.module.min.js?v=0.185.1';
-import { magicStandard, sparkles, setLook, PAL } from '../world/magic.js?v=202611282133';
-import { token, riboPart } from '../game/actors.js?v=202611282133';
-import { bilayer } from '../ib/membrane.js?v=202611282133';
-import { glow, smooth, disposeGroup, halo } from '../ib/stage.js?v=202611282133';
-import { makeFilms } from './films.js?v=202611282133';
-import { makeBath, PLAS } from './bath.js?v=202611282133';
-import { makeMem, BOX as MBOX } from './memflow.js?v=202611282133';
+import { magicStandard, sparkles, setLook, PAL } from '../world/magic.js?v=202611290928';
+import { token, riboPart } from '../game/actors.js?v=202611290928';
+import { bilayer } from '../ib/membrane.js?v=202611290928';
+import { glow, smooth, disposeGroup, halo } from '../ib/stage.js?v=202611290928';
+import { makeFilms } from './films.js?v=202611290928';
+import { makeBath, PLAS } from './bath.js?v=202611290928';
+import { makeMem, BOX as MBOX, CHAN } from './memflow.js?v=202611290928';
 
 /* every size in nm */
 export const S = {
@@ -607,16 +607,19 @@ export async function build(stage, kit) {
   /* the cell membrane, touching the inside of the wall: two layers of lipids (about 5 nm), as at the game's way in */
   /* (17 Nov 2026) the first of its two proteins is a protein carrier, as at the game's way in: two halves round a pocket,
      at the cut face, where the course's scene of active transport shows it at work (memflow.js); the second a lump */
-  /* (where each scene is along the strip: diffusion and osmosis at a stretch of plain lipids, clear of the three
-     proteins; active transport at the carrier) */
-  const MEMX = S.wall / 2 + 2.5, MEM_AT = { diffusion: 42, osmosis: 42, active: 15 };
+  /* (where each scene is along the strip: diffusion at a stretch of plain lipids, clear of every protein; active
+     transport at the carrier; osmosis, since 28 Nov 2026, at its own place further along, at the channel protein for
+     water: memflow.js. That protein is out of the diffusion scene's picture, where it would stand unnamed. At 80 the
+     wall beside it shows no cut end of a fibre: one is cut at the face from 58 to 65, a pale six-sided outline 4 nm
+     long, which beside the scene's glucose molecules read as a giant one; the strip of lipids is longer for it) */
+  const MEMX = S.wall / 2 + 2.5, MEM_AT = { diffusion: 42, osmosis: 80, active: 15 };
   /* the wall's inner face, seen a little from the side (the step's own view): a plane of the wall's colour just outside
      the membrane, so that the room between the nearest fibres and the membrane reads as wall. Before, a pale band lay
      there, and a gap between wall and membrane reads as plasmolysis (the science read, 17 Nov 2026). Seen from in front
      (the scenes) it lies behind the lipids */
   const wface = new THREE.Mesh(new THREE.PlaneGeometry(320, 1000), new THREE.MeshBasicMaterial({ color: 0x8f9150, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
   wface.rotation.y = Math.PI / 2; wface.position.set(S.wall / 2 - 0.7, 0, -160.5); wface.renderOrder = 1; wface.raycast = () => {}; ws.add(wface);
-  const wmem = bilayer({ x0: -84, x1: 84, depth: 12, seed: 8, holes: [{ x: MEM_AT.active, z: (MBOX.W0 + MBOX.W1) / 2, r: 3.0 }, { x: -24, z: -5.6, r: 2.6 }] }); wmem.rotation.z = Math.PI / 2; wmem.position.set(MEMX, 0, 0); ws.add(wmem);
+  const wmem = bilayer({ x0: -84, x1: 126, depth: 12, seed: 8, holes: [{ x: MEM_AT.active, z: (MBOX.W0 + MBOX.W1) / 2, r: 3.0 }, { x: MEM_AT.osmosis, z: (MBOX.W0 + MBOX.W1) / 2, r: 2.3 }, { x: -24, z: -5.6, r: 2.6 }] }); wmem.rotation.z = Math.PI / 2; wmem.position.set(MEMX, 0, 0); ws.add(wmem);
   /* a membrane is two layers of lipids WITH PROTEINS in them (the game's way in): two of them in the strip drawn */
   [[-24, -5.6, 2.5, PAL.envelope]].forEach(([y, z, r, c], i) => { const t = lump(r, c, 5.3 + i * 2.3, 0x10203a, 0.5); t.position.set(MEMX, y, z); t.scale.set(0.8, 1.15, 1); t.rotation.set(0, 1.3, 0); ws.add(t); wprot.push(t); });
   /* and a small protein ON the membrane, attached to its inner surface (a peripheral protein, in the IB's words: the
@@ -815,7 +818,7 @@ export async function build(stage, kit) {
   const wcyto = sparkles({ count: 260, size: 9, color: 0xcfffe0, opacity: 0.6, drift: 1.2, near: 30, sample: v => v.set(S.wall / 2 + 12 + R() * 320, (R() - 0.5) * 900, -6 - R() * 280) }); ws.add(wcyto);
   /* the course's three scenes at this membrane: diffusion, osmosis, active transport (memflow.js; view.js plays them) */
   const memSc = makeMem({ THREE, magicStandard, halo, stage, X0: MEMX, at: MEM_AT, fibres, carrierColor: PAL.rer });
-  ws.add(memSc.carrier, memSc.group); wprot.push(memSc.carrier);
+  ws.add(memSc.carrier, memSc.channel, memSc.group); wprot.push(memSc.carrier, memSc.channel);
 
   /* ================= the rest of the leaf: the cells round the hero =================
      Drawn after the real leaf (Stegner et al. 2022, figures 1 and 3; the expert check of the shapes, 11 Nov 2026):
@@ -1174,11 +1177,12 @@ export async function build(stage, kit) {
        button has room beside it: "Take in water" stood 16 px on the cell, and the longer words of a course more) */
     /* 8 the vacuole (the cell) */ { zoom: 20, at: V(stage.W < 560 ? 14000 : 0, 0, -1500), dist: 150000, dir: D(-0.08, 0.05, 1), up: UP, fit: { pts: [[R0 + 1500, HL + 2500, 2000]], min: 110000 } },
     /* 9, 10 the course's scenes at the membrane (memflow.js): the membrane in the middle, the same width of the wall's
-       side and of the cytoplasm on each side of it; 9 diffusion and osmosis, 10 active transport, at the carrier */
+       side and of the cytoplasm on each side of it; 9 diffusion, 10 active transport, at the carrier (osmosis: view
+       18, at the channel protein for water) */
     { zoom: 3, at: worldOf(ws, V(MEMX, MEM_AT.diffusion, 0.7)), dist: 38, dir: D(0.012, 0.02, 1), up: UP, fit: { pts: [[7.8, 6.4, 2]], min: 30 }, fitN: { pts: [[6.6, 9, 2]], min: 14 } },
     { zoom: 3, at: worldOf(ws, V(MEMX, MEM_AT.active, 0.7)), dist: 38, dir: D(0.012, 0.02, 1), up: UP, fit: { pts: [[7.8, 6.4, 2]], min: 30 }, fitN: { pts: [[6.6, 9, 2]], min: 14 } }
   ];
-  memSc.views = { diffusion: 9, osmosis: 9, active: 10 };
+  memSc.views = { diffusion: 9, active: 10 };
   /* 11 one thylakoid, from near (17 Nov 2026): where the name "thylakoid" looks: the last flat sac of the stack that the
      next step goes to, near enough for its two membranes and the fluid between them to be seen (a sac is 14 nm thick).
      The camera stands a little to the viewer's right, so that the sac shows its round face behind its cut edge */
@@ -1209,6 +1213,9 @@ export async function build(stage, kit) {
   const SOLCAM = views.length, SOLN = stage.W < 560;
   views.push(SOLN ? { zoom: 20, at: V(14000, 27300, -1500), dist: 240000, dir: D(-0.08, 0.05, 1), up: UP, fit: { pts: [[R0 + 1500, 62300, 2000]], min: 110000 } }
     : { zoom: 20, at: V(-6000, 0, -1500), dist: 150000, dir: D(-0.08, 0.05, 1), up: UP, fit: { pts: [[R0 + 1500, HL + 2500, 2000]], min: 110000 } });
+  /* 18 the osmosis scene's own view (28 Nov 2026): as 9, at the channel protein for water */
+  memSc.views.osmosis = views.length;
+  views.push(Object.assign({}, views[9], { at: worldOf(ws, V(MEMX, MEM_AT.osmosis, 0.7)) }));
 
   /* ================= names: each on ONE level line that ends on its part ================= */
   const W = (x, y, z) => V(x, y, z);
@@ -1413,7 +1420,15 @@ export async function build(stage, kit) {
     /* (many points along the membrane, the upper ones first: the name stands clear of the caption, the counter and the
        followed particle's way) */
     mmem: { html: 'cell membrane', htmlN: 'cell<br>membrane', side: 'r', pts: () => MEMV.map(v => worldOf(ws, V(MEMX + 2.0, MEM_AT.diffusion + v, 0.1))) },
-    mpp: { html: 'partially permeable membrane', htmlN: 'partially<br>permeable<br>membrane', side: 'r', pts: () => MEMV.map(v => worldOf(ws, V(MEMX + 2.0, MEM_AT.osmosis + v, 0.1))) },
+    /* (on the lipids, clear of the channel protein, which has its own name: the Membrane Lab's words for it; its own
+       places along the membrane: 3.4 and 3.0, just past the protein, are where a short laptop window (1366 x 650) has room between the caption and the sides' words; 5.1 is where a phone has room under the first beat's caption and above the protein's name) */
+    mpp: { html: 'partially permeable membrane', htmlN: 'partially<br>permeable<br>membrane', side: 'r', pts: () => [5.6, 5.1, 4.4, 6.6, -4.6, -5.8, 3.4, -3.4, 3.0, -3.0, 7.4, -6.8].map(v => worldOf(ws, V(MEMX + 2.0, MEM_AT.osmosis + v, 0.1))) },
+    /* (its line ends on one of the protein's two lobes, beside the pore, and its box stands clear of the pore and of the
+       water in front of each mouth: keepOut below. A laptop: one line, level with the lower lobe. A phone: three
+       lines, level with the upper lobe's outer part (8 px inside its edge: at the edge itself the line seemed to
+       end on the lipids, the science read, 28 Nov 2026), the box just past the protein's end: `gaps`) */
+    mchan: { html: 'channel protein for water', htmlN: 'channel<br>protein<br>for water', side: 'r', gaps: stage.W < 560 ? [46, 54, 62] : null,
+      pts: () => (stage.W < 560 ? [[1.4, 2.05], [1.4, -2.05], [-1.4, 2.05], [-1.4, -2.05]] : [[2.4, -1.85], [2.4, 1.85], [-2.4, -1.85], [-2.4, 1.85]]).map(([u, v]) => worldOf(ws, V(MEMX + u, MEM_AT.osmosis + v, 2.1))) },
     mmem2: { html: 'cell membrane', htmlN: 'cell<br>membrane', side: 'r', pts: () => MEMV.filter(v => Math.abs(v) > 4.2).map(v => worldOf(ws, V(MEMX + 2.0, MEM_AT.active + v, 0.1))) },
     /* the step's IB names (text.js XKEY.membrane; pin: its number on a phone) */
     xbil: { html: 'phospholipid bilayer', pin: 1, cls: 'plv-xlab', side: 'l', pts: () => [31, 28, 34].map(y => worldOf(ws, V(MEMX - 2.0, y, 0.1))) },
@@ -1656,6 +1671,10 @@ export async function build(stage, kit) {
         px: aAll.map(q => worldOf(asite, q)), ring: cHbRing.visible } },
     /* (what a name's card must not cover: the atoms of the piece; view.js showCard) */
     /* (and, in the fibre's near view, the fibre itself across its width: its card had stood on it, over the mark of its width) */
+    /* no name's box on the channel protein's pore, nor on the water in front of its two mouths, nor on the protein's
+       two lobes, while the osmosis scene plays (px in the picture; view.js gives them to the stage's names). The
+       second box is the lobes' inner part only: a name's line ends on a lobe's outer part, mchan above */
+    keepOut: () => { if (memSc.now.id !== 'osmosis') return []; const c = stage.project(worldOf(ws, V(MEMX, MEM_AT.osmosis, 0.74))), k = stage.pxPerNm(), box = (hu, hv) => ({ l: c[0] - hu * k, r: c[0] + hu * k, t: c[1] - hv * k, b: c[1] + hv * k }); return [box(CHAN.HU + 1.6, 0.6), box(2.2, 1.5)]; },
     keepClear: () => (asite.visible ? aAll.map(q => worldOf(asite, q)) : csite.visible ? [-9, -6, -3, 0, 3, 6, 9].flatMap(j => [C_XL, (C_XL + C_XR) / 2, C_XR].map(x => worldOf(csite, V(x, C_BY + j * C_STEP, 0.3)))) : []),
     wallNow: () => ({ near: csite.visible, cel: K_cel(), chains: C_SHEETS * C_N, front: C_N, step: C_STEP, row: C_ROW, ring: 2 * C_FLAT, across: (C_N - 1) * C_ROW + 2 * C_FLAT, fibre: S.fibre, rings: C_K.length,
       hero1: cHeroMat.color.r / cHeroMat.userData.c0.r, heroMarks: cHeroMark.count, marks: cHeroMark.count + cFrontMark.count, bonds: cBond.count / 2, allBonds: cBond.userData.n / 2, bracket: cBracket[0].visible, hbRing: cHbRing.visible, ends: [worldOf(csite, V(C_XL, 0, 0.3)), worldOf(csite, V(C_XR, 0, 0.3))],

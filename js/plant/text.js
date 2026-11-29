@@ -619,11 +619,21 @@ export const FILMS = {
    stillAt: the still's own moment (memflow.js still: 'wander' a particle of the wall's side on its random way, 'start'
    the next to cross at the start of its way, 'in' between the lipids, 'bind' an ion entering the open carrier, 'turn'
    the carrier changing shape round it, the light on).
+   other (28 Nov 2026, a fresh science read of osmosis): a SECOND molecule whose way the beat shows, with no name of its
+   own: 'turn', a glucose molecule that turns at the membrane (so "partially permeable" is seen: one kind passes and
+   one does not); 'out', in the beat of the net movement, a water molecule that crosses OUT of the cytoplasm (with
+   motion it is the followed molecule whenever one is about to cross out, never twice in a row; in the still a
+   thinner arrow). (The first beat's still is taken from second 4: there, with both boxes' seeds, a glucose molecule
+   turns at the membrane beside the followed water molecule's crossing.)
    What the picture draws, said on it: `what` (the counter's heading), `keys` ([picture, words, from which beat]: what
    is drawn and not counted, and the light that stands for energy), `note` (sizes, pace and numbers: memory
    true-relative-sizes). The sides: [where, what the definition calls it]. The counter says "the cytoplasm", never
    "the cell": the wall is part of the cell (the science read, 17 Nov 2026). The scenes are IGCSE's: with IB on alone
-   they are not offered (the IB guide teaches aquaporins for water, B2.1.5, and pump proteins with ATP, B2.1.7). */
+   they are not offered (the IB guide teaches aquaporins for water, B2.1.5, and pump proteins with ATP, B2.1.7).
+   Osmosis (28 Nov 2026; Daniel's "Yes, build it"): water crosses mostly through a channel protein (the picture
+   standard: each substance by its real route). Its name on the picture, "channel protein for water" (leaf.js mchan),
+   is the Membrane Lab's own key for it; it is the one name of the scenes that is not a word of the 0610 line: 0610
+   names no channel, and the definition's "through a partially permeable membrane" stays the lit sentence. */
 export const MEMSCENES = {
   diffusion: { button: 'Watch diffusion', code: '3.1.1', line: 1, term: 'Diffusion', what: 'Carbon dioxide', icon: 'co2',
     parts: ['the net movement of particles', 'from a region of their higher concentration to a region of their lower concentration (i.e. down a concentration gradient),', 'as a result of their random movement.'],
@@ -637,9 +647,9 @@ export const MEMSCENES = {
   osmosis: { button: 'Watch osmosis', code: '3.2.7', line: 2, term: 'Osmosis', what: 'Water molecules', icon: 'water',
     parts: ['the net movement of water molecules', 'from a region of higher water potential (dilute solution) to a region of lower water potential (concentrated solution),', 'through a partially permeable membrane.'],
     beats: [
-      { lit: [2], tag: 'water molecule', names: { mpp: 1 }, next: 'crossed', s: 10, still: 5, stillAt: 'in' },
-      { lit: [1], tag: 'water molecule', names: { mpp: 1 }, regions: true, next: 'time', s: 2, still: 8, stillAt: 'start' },
-      { lit: [0], tag: 'water molecule', tagIn: 'water · osmosis', names: { mpp: 1 }, regions: true, board: true, next: 'net', n: 3, both: true, s: 20, still: 28, stillAt: 'in' }],
+      { lit: [2], tag: 'water molecule', names: { mpp: 1, mchan: 1 }, other: 'turn', next: 'crossed', s: 10, still: 4, stillAt: 'in' },
+      { lit: [1], tag: 'water molecule', names: { mpp: 1, mchan: 1 }, regions: true, next: 'time', s: 2, still: 8, stillAt: 'start' },
+      { lit: [0], tag: 'water molecule', tagIn: 'water · osmosis', names: { mpp: 1, mchan: 1 }, other: 'out', regions: true, board: true, next: 'net', n: 3, both: true, s: 20, still: 28, stillAt: 'in' }],
     sides: [['in the cell wall', 'dilute solution: higher water potential'], ['in the cytoplasm', 'concentrated solution: lower water potential']],
     rows: ['crossed into the cytoplasm', 'crossed out of the cytoplasm'], net: 'net movement of water into the cytoplasm',
     keys: [['sugar', 'dissolved glucose', 0]],

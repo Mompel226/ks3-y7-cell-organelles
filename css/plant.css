@@ -255,6 +255,11 @@ details.plv__lvbox:not([open])>summary::after{content:" \25B8"}
 .plv__warrow .plv__wayb{fill:none;stroke:rgba(10,12,40,.6);stroke-width:10.5;stroke-linecap:round;stroke-linejoin:round}
 .plv__warrow .plv__way{fill:none;stroke:rgba(255,231,168,.72);stroke-width:7.5;stroke-linecap:round;stroke-linejoin:round}
 .plv__warrow .plv__wayh{fill:#FFE7A8;stroke:rgba(10,12,40,.7);stroke-width:1.2;stroke-linejoin:round}
+/* a scene's second arrow (28 Nov 2026), the way of a molecule that is not the followed one: two thirds as wide, and
+   white (the followed molecule's is cream: where the two lie along one pore, each is still told from the other) */
+.plv__warrow .plv__wayb.is-2{stroke-width:7}
+.plv__warrow .plv__way.is-2{stroke-width:4.6;stroke:rgba(255,255,255,.9)}
+.plv__warrow .plv__wayh.is-2{fill:#fff}
 @media (prefers-reduced-motion:reduce){.plv__bn b.is-tick{animation:none}}
 /* during a film the panel's Watch button is its Stop */
 .plv__wb.is-on{background:#2A2142;color:#FFE7A8;box-shadow:inset 0 0 0 2px #FFD27A}
