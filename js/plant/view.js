@@ -21,11 +21,11 @@
    14), drawn by the game's own js/checks.js.
    ============================================================ */
 import * as THREE from '../vendor/three/build/three.module.min.js?v=0.185.1';
-import { makeStage, smooth } from '../ib/stage.js?v=202611292006';
-import { gameLook } from './look.js?v=202611292006';
-import { course, setCourse, level, levelSwitch, boxLines } from '../game/iblevel.js?v=202611292006';
-import { OPEN_AT } from './doors.js?v=202611292006';
-import { STEPS, LOOP, LOOPBACK, TITLE, KIND, DONE, FACT, CHECKS, TASK, XKEY, COURSE, LVNOTE, FILMS, FILMSIZE, MEMSCENES, EQS, WORDS, wordOf, STATE, NAMES as PNAMES, nameOf } from './text.js?v=202611292006';
+import { makeStage, smooth } from '../ib/stage.js?v=202611300605';
+import { gameLook } from './look.js?v=202611300605';
+import { course, setCourse, level, levelSwitch, boxLines } from '../game/iblevel.js?v=202611300605';
+import { OPEN_AT } from './doors.js?v=202611300605';
+import { STEPS, LOOP, LOOPBACK, TITLE, KIND, DONE, FACT, CHECKS, TASK, XKEY, COURSE, LVNOTE, FILMS, FILMSIZE, MEMSCENES, EQS, WORDS, wordOf, STATE, NAMES as PNAMES, nameOf, IBMARK } from './text.js?v=202611300605';
 
 const R = window.REV;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -37,12 +37,12 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('cellgame.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('cellgame.' + k, JSON.stringify(v)); } catch (e) { /* a private window: this visit only */ } }
 };
-const SCENES = { leaf: () => import('./leaf.js?v=202611292006'), potato: () => import('./potato.js?v=202611292006'), gut: () => import('./gut.js?v=202611292006'), ring: () => import('./ring.js?v=202611292006') };
+const SCENES = { leaf: () => import('./leaf.js?v=202611300605'), potato: () => import('./potato.js?v=202611300605'), gut: () => import('./gut.js?v=202611300605'), ring: () => import('./ring.js?v=202611300605') };
 
 /* its own styles: fetched with the view, never with the game's page */
 function styles() {
   let l = document.querySelector('link[data-plantcss]');
-  if (!l) { l = document.createElement('link'); l.rel = 'stylesheet'; l.dataset.plantcss = '1'; l.href = new URL('../../css/plant.css?v=202611292006', import.meta.url).href; document.head.appendChild(l); }
+  if (!l) { l = document.createElement('link'); l.rel = 'stylesheet'; l.dataset.plantcss = '1'; l.href = new URL('../../css/plant.css?v=202611300605', import.meta.url).href; document.head.appendChild(l); }
   return l;
 }
 /* the game calls this when a door first shows, never before: the view's code and styles and its first picture's code
@@ -75,8 +75,25 @@ const VDOOR = { vacuole: ['water', '💧 Water potential: the view →'], chloro
    pupil's own place in the side quest is as it was. The door stands in a course's box of a place, which shows only
    once that place's Year 7 checks are right: so in a visit the course layers are open, whatever the pupil has done
    of this side quest. */
-export function openPlant({ mount = document.body, inGame = false, from = '', onClose = null, at: door = null } = {}) {
-  const visit = inGame && door && OPEN_AT[door.step] && STEPS.some(s => s.id === door.step) ? { i: STEPS.findIndex(s => s.id === door.step), scene: OPEN_AT[door.step].includes(door.scene) ? door.scene : '' } : null;
+/* (29 Nov 2026) start, mark, backLabel: a visit from a row of the IB map (js/game/main.js; the IB views' own option
+   names). The row names a statement and its step (mapsee.js): the view opens at step `start` (counted from 0) ALONE,
+   as a door's visit, with IB on and that step's IB box open, and what carries the statement `mark` (a code, or a
+   list of codes) there is marked in yellow: text.js IBMARK, `hit` below. The way back, in place of Next and at the
+   top, says `backLabel`. A start that is no step of the side quest: no visit, the side quest opens where the pupil
+   was, as from a row with no step. A step with nothing for the code: the visit, with nothing marked. */
+export function openPlant({ mount = document.body, inGame = false, from = '', onClose = null, at: door = null, start = null, mark = null, backLabel = '' } = {}) {
+  const visit = inGame && door && OPEN_AT[door.step] && STEPS.some(s => s.id === door.step) ? { i: STEPS.findIndex(s => s.id === door.step), scene: OPEN_AT[door.step].includes(door.scene) ? door.scene : '' }
+    : inGame && !door && Number.isInteger(start) && start >= 0 && start < STEPS.length ? { i: start, scene: '', codes: [].concat(mark == null ? [] : mark).map(String) } : null;
+  const backWords = inGame && backLabel ? String(backLabel) : '← Back to your mission';
+  /* (what is marked in a visit from the IB map: see "a visit from the IB map: the statement's own words in yellow") */
+  const hit = visit && visit.codes ? (() => { const M = IBMARK[STEPS[visit.i].id] || {}, lines = new Set(), names = new Set(), films = new Set();
+    const E = visit.codes.map(c => M[c]).filter(Boolean);
+    E.forEach(m => { (m.lines || []).concat(m.with || []).forEach(n => lines.add(n)); (m.names || []).forEach(k => names.add(k)); if (m.film) films.add(m.film); });
+    /* cap: is this shot's caption the statement's (its `shots`, else every shot of its lines); say: the sentences of a
+       name's card that are the statement's (null: the whole card) */
+    const cap = (k, sh) => E.some(m => m.film === k && (m.shots ? m.shots.includes(sh.id) : (m.lines || []).includes(sh.line)));
+    const say = k => { const mine = E.filter(m => (m.names || []).includes(k)); if (!mine.length || mine.some(m => !(m.say && m.say[k]))) return null; return new Set(mine.flatMap(m => m.say[k])); };
+    return { lines, names, films, cap, say, fresh: true, seen: new Set(), t: 0 }; })() : null;
   const css = styles();
   const root = document.createElement('div');
   root.className = 'plv' + (inGame ? ' plv--game' : '');
@@ -84,7 +101,7 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
   root.setAttribute('aria-labelledby', 'plv-h');
   root.innerHTML = `
     <header class="plv__top">
-      ${inGame ? '<button type="button" class="plv__close">← Back to your mission</button>' : '<a class="plv__close" href="../">← The cell game</a>'}
+      ${inGame ? `<button type="button" class="plv__close">${esc(backWords)}</button>` : '<a class="plv__close" href="../">← The cell game</a>'}
       <div class="plv__id"><p class="plv__eyebrow">${inGame ? 'Side quest of the cell game · a plant cell' : 'Year 7 Biology · a plant cell'}</p><h1 id="plv-h">${esc(TITLE)}</h1></div>
       <p class="plv__by">Made by Dr Daniel Mompel Riera</p>
       <div class="plv__tools"><button type="button" class="tool plv__full" aria-label="Full screen">⛶<span class="tool__w"> Full screen</span></button></div>
@@ -101,7 +118,7 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
         <div class="qp qp--place">
           <div class="qp__top"><span class="qp__kind">${esc(KIND).replace(PNAMES.palisade.y7, '<span data-cw="palisade">$&</span>')}</span><span class="plv__count" aria-live="polite"></span></div>
           <div class="plv__lv" hidden><span class="plv__lvk">Your course</span><button type="button" class="plv__lvb" data-lv="igcse" aria-pressed="false"><span class="plv__lvt" aria-hidden="true"><i></i></span>IGCSE</button><button type="button" class="plv__lvb" data-lv="ib" aria-pressed="false"><span class="plv__lvt" aria-hidden="true"><i></i></span>IB</button><span class="plv__lvl" hidden>${levelSwitch()}</span></div>
-          ${inGame ? '<p class="plv__side"><b>Side quest.</b> This is extra, not part of your mission. Your game waits: press <b>← Back to your mission</b> at any time.</p>' : ''}
+          ${inGame ? `<p class="plv__side"><b>Side quest.</b> This is extra, not part of your mission. Your game waits: press <b>${esc(backWords)}</b> at any time.</p>` : ''}
           <div class="plv__loop"></div>
           <ol class="steps"></ol>
           <div class="qp__end" hidden></div>
@@ -154,6 +171,7 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
     { const dk = scene.dusk ? scene.dusk() : 0; if (Math.abs(look.dusk - dk) > 0.003 || (dk === 0) !== (look.dusk === 0)) look.setDusk(dk); }
     scene.draw(K, t, dt);
     filmFrame(performance.now()); memFrame(dt); if (!wWhere.hidden) drawWhere(); if (!wEq.hidden) drawEq();
+    if (hit && hit.names.size) { const ms = performance.now(); if (ms - hit.t > 250) { hit.t = ms; hitNames(); } }   /* (a marked name wears its ring as soon as it stands on the picture) */
     if (at.rest && !tw && scene.group) lookForHidden();
     /* no name, and no name's line, over a molecule (the scene says where they are) */
     stage.setAvoid((scene.avoid ? scene.avoid() : []).concat(film || memOn ? routeAv : [], memOn ? routeB : []));
@@ -261,6 +279,9 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
   if (store.get('courseLv', null) == null && store.get('plantLv', null)) store.set('courseLv', Object.assign({ igcse: false, ib: false }, store.get('plantLv', {})));
   const LV = course(), lvEl = $('.plv__lv');
   if (ibPass() && !store.get('ibpassLv', false)) { LV.ib = true; setCourse('ib', true); store.set('ibpassLv', true); }
+  /* (a visit from the IB map is a visit to an IB line: the map has set the course to IB before it opens a place; this
+     keeps the visit whole if it ever comes with IB off) */
+  if (visit && visit.codes && !LV.ib) { LV.ib = true; setCourse('ib', true); }
   let xStep = null, xLabs = {};
   const lvOn = c => ks3Done() && !!LV[c];
   /* ---------------- the course's own word on each button (20 Nov 2026; text.js WORDS has Daniel's words) ----------------
@@ -371,7 +392,7 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
     stageEl.querySelectorAll('.plv-xlab').forEach(el => el.classList.toggle('is-found', F.has(nameKey(el.dataset.k))));
     root.querySelectorAll('.plv__found').forEach(el => { el.outerHTML = foundLine(el.dataset.set || 'leaf'); });
     root.querySelectorAll('.plv__chip').forEach(el => el.classList.toggle('is-found', F.has(el.dataset.k)));
-    wordsPaint();
+    wordsPaint(); hitPaint();
   }
   function learn(k) { const id = setOf(k); if (!id) return; const F = found(id); if (!F.has(k)) { F.add(k); store.set(XKEY[id].store, [...F]); } paintFound(); }
   /* a chip pressed: its name on the leaf lights (when the picture shows it), and its card opens there */
@@ -410,6 +431,10 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
     seat();
     cardEl.innerHTML = `<button type="button" class="plv__cardx" aria-label="Close">×</button><p class="plv__cardk">${lv ? `<b class="plv__sl plv__sl--${lv.toLowerCase()}">${lv}</b> ` : ''}${row[4] || XKEY[id].card}</p>${(under || side) && whereNow() && whereNow().under ? `<p class="plv__cardn">${whereNow().under}</p>` : '' /* (a phone, a small laptop: what the picture's key has no room to say) */}<p>${XKEY[id].whole ? row[2] : `<b>${row[1]}</b>: ${row[2]}`}</p>`;
     cardEl.dataset.k = row[0]; wordsPaint();   /* (a row's words may hold a part's name: the course's own) */
+    /* (a visit from the IB map: these are the statement's own words. A card that holds two statements' sentences marks
+       this one's alone: text.js IBMARK `say`) */
+    if (hit && hit.names.has(row[0])) { const p = cardEl.lastElementChild, S = hit.say(row[0]), parts = p.innerHTML.replace(/\.\s+(?=(?:<[^>]+>)*[A-Z])/g, '.\n').split('\n');
+      if (!S || S.size >= parts.length) p.classList.add('ib-hit'); else p.innerHTML = parts.map((t, n) => (S.has(n) ? `<span class="ib-hit">${t}</span>` : t)).join(' '); }
     /* (closed: a name that showed its part lets the picture go back) */
     cardEl.querySelector('.plv__cardx').addEventListener('click', () => { hideCard(); lookOff(true); });
     cardEl.hidden = false; cardEl.style.right = '';
@@ -580,7 +605,7 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
     for (let j = i - 1; j >= 0; j--) { const o = F.shots[j]; if (o.line !== sh.line || sentOf(line, o.part) !== sentOf(line, sh.part)) break; was.unshift(o.part); }
     const last = i === F.shots.length - 1;
     return `<div class="plv__wtop"><span class="plv__wk">${F.ib ? 'IB' : 'IGCSE'}</span><span class="plv__wdots" role="img" aria-label="Part ${i + 1} of ${F.shots.length}">${F.shots.map((_, j) => `<i class="${j === i ? 'on' : j < i ? 'was' : ''}"></i>`).join('')}</span><button type="button" class="plv__wx" aria-label="Close the film">✕</button></div>`
-      + `<p class="plv__wsay">${was.map(w => `<span class="plv__wwas">${w}</span> `).join('')}<span class="plv__wnow">${sh.part}</span></p>`
+      + `<p class="plv__wsay${hit && hit.cap(k, sh) ? ' ib-hit' : ''}">${was.map(w => `<span class="plv__wwas">${w}</span> `).join('')}<span class="plv__wnow">${sh.part}</span></p>`
       + `<div class="plv__wnav" hidden>${last ? '<button type="button" class="plv__wnext plv__wagain">↺ Watch again</button><button type="button" class="plv__wnext plv__wend pulse">' + (F.back || 'Back to the leaf') + '</button>' : '<button type="button" class="plv__wnext pulse">Next →</button>'}</div>`
       /* (the note says how THIS shot's molecules are drawn: it shows when the camera has arrived; on the way, the picture still holds the last shot's) */
       /* (a shot may have a note for its still, with Reduce motion: there the arrows of a change that is over stay on the picture) */
@@ -979,6 +1004,32 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
     return h;
   }
   const liOf = i => ol.children[i];
+  /* ---------------- a visit from the IB map: the statement's own words in yellow (29 Nov 2026) ----------------
+     What carries the statement at this step (text.js IBMARK) wears the game's mark (js/game/quest.js ibPaint: a yellow
+     paragraph, two pulses on arrival, none with Reduce motion):
+     - a line of the IB box: its paragraph (under More: More opens);
+     - a line that a name on the picture says: the name, on the picture, as soon as it stands there (some come with a
+       press: glucose with the light on), its chip on a phone, the line of the box that says which names to press,
+       and the card's words when the name is pressed;
+     - a line that a film says: the film's button, and in the film each caption that is a piece of that line.
+     The boxes are written again when the picture changes state or the level changes, so the marks are painted again
+     then (again = true: a More that holds a mark opens again). */
+  function hitNames() {
+    stageEl.querySelectorAll('.plv-xlab').forEach(el => { const on = hit.names.has(nameKey(el.dataset.k)); if (el.classList.contains('ib-hitname') !== on) el.classList.toggle('ib-hitname', on);
+      if (on && !FAST && el.style.visibility === 'visible' && !hit.seen.has(el.dataset.k)) { hit.seen.add(el.dataset.k); el.classList.add('ib-hitname--go'); } });
+  }
+  function hitPaint(again) {
+    if (!hit || cur !== visit.i) return;
+    const box = liOf(cur) && liOf(cur).querySelector('details.plv__lvbox[data-lv="ib"]'), go = hit.fresh && !FAST;
+    if (box) {
+      box.querySelectorAll('p > i.plv__ln').forEach(m => { if (!hit.lines.has(+m.dataset.n)) return; const p = m.parentNode, more = p.closest('details.cbox-more');
+        p.classList.add('ib-hit'); if (go) p.classList.add('ib-hit--go'); if (more && again) more.open = true; });
+      box.querySelectorAll('.plv__found').forEach(f => { if (rowsOf(f.dataset.set).some(r => hit.names.has(r[0]))) f.classList.add('ib-hit'); });
+      box.querySelectorAll('.plv__chip').forEach(c => c.classList.toggle('ib-hit', hit.names.has(c.dataset.k)));
+      box.querySelectorAll('.plv__wb[data-watch]').forEach(b => { if (!hit.films.has(b.dataset.watch)) return; b.classList.add('ib-hit'); if (go) b.classList.add('ib-hit--go'); });
+    }
+    hitNames();
+  }
   function addStep(i) {
     if (liOf(i)) return liOf(i);
     const li = document.createElement('li'); li.className = 'step is-later'; li.dataset.id = STEPS[i].id;
@@ -996,7 +1047,7 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
   const picState = {};
   /* the boxes of step i drawn again (its picture changed state), open as they were */
   function boxesAgain(i) { const li = liOf(i); if (!li) return; const was = li.querySelector('details.plv__lvbox'), open = !!(was && was.open);
-    li.querySelectorAll('.plv__lvbox').forEach(b => b.remove()); li.querySelector('.step__t').insertAdjacentHTML('afterend', boxesHTML(i, open)); if (R) R.terms(li); paintFound(); }
+    li.querySelectorAll('.plv__lvbox').forEach(b => b.remove()); li.querySelector('.step__t').insertAdjacentHTML('afterend', boxesHTML(i, open)); if (R) R.terms(li); paintFound(); hitPaint(true); }
   function boxesHTML(i, open) {
     const id = STEPS[i].id, G = COURSE.igcse[id], B = COURSE.ib[id], o = open ? ' open' : '';
     /* the step's sets of names: for the IGCSE box (not IB's own) and for the IB box (not IGCSE's own; none at a level
@@ -1016,7 +1067,7 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
     const gl = lead((G || []).map((t, n) => ({ n, html: t, scope: SCOPE.test(t) })).filter(l => !inScene.has(l.n) && !saidG.has(l.n) && !onStrip.has(l.n)), now.igcse);
     /* (nor an IB line whose pieces are the captions of the IB box's own films: it is said on the picture) */
     const inFilm = new Set(((WATCH[id] || {}).ib || []).flatMap(k => FILMS[k].shots.map(x => x.line)));
-    const bl = lead((B || []).map(([lv, t], n) => ({ n, hl: lv === 'HL', scope: !lv || SCOPE.test(t), html: `${lv ? `<b class="plv__sl plv__sl--${lv.toLowerCase()}">${lv}</b> ` : ''}${t}` })).filter(l => !onPic.has(l.n) && !inFilm.has(l.n)), now.ib);
+    const bl = lead((B || []).map(([lv, t], n) => ({ n, hl: lv === 'HL', scope: !lv || SCOPE.test(t), html: `${lv ? `<b class="plv__sl plv__sl--${lv.toLowerCase()}">${lv}</b> ` : ''}${t}${hit ? `<i class="plv__ln" data-n="${n}"></i>` : '' /* (a visit from the IB map: which line of COURSE.ib this paragraph is, for hitPaint) */}` })).filter(l => !onPic.has(l.n) && !inFilm.has(l.n)), now.ib);
     const watchHTML = list => list && list.length ? `<div class="plv__watch">${list.map(k => film && film.k === k ? `<button type="button" class="plv__wb is-on" data-watch="${k}" aria-pressed="true">■ Stop the film</button>` : `<button type="button" class="plv__wb" data-watch="${k}" aria-pressed="false">▶ ${FILMS[k].button}</button>`).join('')}</div>` : '';
     const W = watchHTML((WATCH[id] || {}).igcse), WB = watchHTML((WATCH[id] || {}).ib);
     const SB = SCENEB[id] ? `<div class="plv__watch plv__scenes">${SCENEB[id].map(k => memOn && memOn.k === k ? `<button type="button" class="plv__wb plv__sb is-on" data-scene="${k}" aria-pressed="true">■ Stop</button>` : `<button type="button" class="plv__wb plv__sb${seen.has(k) ? ' is-seen' : ''}" data-scene="${k}" aria-pressed="false">▶ ${MEMSCENES[k].button}</button>`).join('')}</div>` : '';
@@ -1025,7 +1076,7 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
        with ATP, which these scenes do not show: the science read, 17 Nov 2026) */
     const mid = W + SB + XG.map(q => keyHTML(q)).join(''), midB = WB + XB.map(q => keyHTML(q)).join('');
     return (G || XG.length ? `<details class="y8 plv__lvbox" data-lv="igcse"${o}><summary class="y8__k">IGCSE</summary>${boxLines(gl, { scope: l => l.scope, mid })}</details>` : '')
-      + (B ? `<details class="y8 plv__lvbox${B.every(l => l[0] === 'HL') && !VDOOR[id] ? ' iblv-hlbox' : ''}" data-lv="ib"${o}><summary class="y8__k">IB</summary>${boxLines(bl, { scope: l => l.scope, mid: midB })}${VDOOR[id] ? `<button type="button" class="plv__vdoor" data-view="${VDOOR[id][0]}">${VDOOR[id][1]}</button>` : ''}</details>` : '');
+      + (B ? `<details class="y8 plv__lvbox${B.every(l => l[0] === 'HL') && !VDOOR[id] ? ' iblv-hlbox' : ''}" data-lv="ib"${o}><summary class="y8__k">IB</summary>${boxLines(bl, { scope: l => l.scope, mid: midB })}${VDOOR[id] && !hit ? `<button type="button" class="plv__vdoor" data-view="${VDOOR[id][0]}">${VDOOR[id][1]}</button>` : '' /* (not in a visit from the IB map: its way back is to the map, whose own rows open the IB views) */}</details>` : '');
   }
   /* the level changed: each step's boxes drawn again, open as they were */
   document.addEventListener('iblevel', function relevel() {
@@ -1038,7 +1089,7 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
     /* the names on the picture follow the level too (an HL name is not shown at SL), and a look at one goes */
     if (lookOn && !rowsOf(setOf(lookOn)).some(r => r[0] === lookOn)) { hideCard(); lookOff(true); }
     if (cardEl && !cardEl.hidden && cardEl.dataset.k && !rowsOf(setOf(cardEl.dataset.k)).some(r => r[0] === cardEl.dataset.k)) hideCard();
-    paintX(); paintFound(); if (at.rest) showNames();
+    paintX(); paintFound(); hitPaint(true); if (at.rest) showNames();
   });
   function again(i) {
     const li = liOf(i), m = scene && STEPS[i].scene === sceneKey ? motion(STEPS[i].id) : null;
@@ -1130,7 +1181,8 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
           if (!auto && STATE[st.id]) { picState[st.id] = S0.say; boxesAgain(i); }
           k = (k + 1) % T.states.length; h.el.disabled = false; busy = false;
           if (auto) { if (k === 0 || T.states.length < 2 || went) return res(); went = true; setTimeout(() => { if (my === token) h.el.click(); }, FAST ? 0 : 1600); return; }
-          if (!went) { went = true; nextBtn(li, 'Next step').then(() => { if (my === token) res(); }); }
+          /* (a visit has no next step: its way back stands where Next would, and the button on the picture stays to press) */
+          if (!went) { went = true; if (visit) visitBack(li); else nextBtn(li, 'Next step').then(() => { if (my === token) res(); }); }
         }, { auto });
       });
       if (my !== token) return false;
@@ -1143,25 +1195,35 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
     rest(m.endLabs || m.labs, m);
     return true;
   }
+  function visitBack(li) { if (li.querySelector('.plv__visitback')) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'btn next plv__visitback'; b.textContent = backWords; li.querySelector('.step__do').appendChild(b); b.addEventListener('click', close); }
   async function show(i) {
     filmStop(false); memStop(false); lookReset();
     const my = ++token; cur = i; at = { i, rest: false, watching: false }; clearHots();
     if (picState[STEPS[i].id]) { delete picState[STEPS[i].id]; boxesAgain(i); }
     const st = STEPS[i];
     for (let j = 0; j <= i; j++) { const li = addStep(j); li.hidden = !!visit && j < i; li.className = 'step ' + (j < i ? 'is-done' : 'is-now'); if (j < i) { li.querySelector('.step__do').innerHTML = ''; } }
+    /* (a visit: the step alone, with its own number on its badge: the steps before it are hidden, and the list's count would say 1) */
+    if (visit) { liOf(i).classList.add('plv-visit'); liOf(i).dataset.n = i + 1; }
     for (let j = i + 1; j < ol.children.length; j++) ol.children[j].hidden = true;
     /* one step's course boxes open at a time: this one */
-    ol.querySelectorAll('details.plv__lvbox').forEach(d => { d.open = d.closest('li') === liOf(i); });
+    ol.querySelectorAll('details.plv__lvbox').forEach(d => { d.open = d.closest('li') === liOf(i) && (!hit || d.dataset.lv === 'ib'); });   /* (a visit from the IB map: its IB box) */
     loopEl.innerHTML = loopMap(st.where); countEl.textContent = `Step ${i + 1} of ${STEPS.length}`;
     const li = liOf(i); li.querySelector('.step__say').innerHTML = ''; li.querySelector('.step__do').innerHTML = '';
-    panel.scrollTo({ top: Math.max(0, li.offsetTop - 12), behavior: FAST || i === 0 ? 'auto' : 'smooth' });
+    panel.scrollTo({ top: Math.max(0, li.offsetTop - 12), behavior: FAST || i === 0 || hit ? 'auto' : 'smooth' });
     endEl.hidden = true;
+    /* (a visit from the IB map: the statement's words are yellow while the picture loads; the step's top first, then
+       further down only if a mark is still out of sight: as far as the last mark needs, and never so far that the
+       first one leaves. Two sentences may be marked, one of them under More: a statement and the picture's fence) */
+    if (hit) { hitPaint(true); hit.fresh = false;
+      requestAnimationFrame(() => { const M = [...li.querySelectorAll('.plv__lvbox[data-lv="ib"] .ib-hit')].filter(e => e.getClientRects().length).map(e => e.getBoundingClientRect()); if (!M.length) return;
+        const p = panel.getBoundingClientRect(), top = Math.min(...M.map(k => k.top)), bottom = Math.max(...M.map(k => k.bottom));
+        if (bottom > p.bottom - 8) panel.scrollTo({ top: Math.max(0, panel.scrollTop + Math.min(top - p.top - 60, bottom - p.bottom + 24)), behavior: 'auto' }); }); }
     if (!(await useScene(st.scene))) return;
     if (my !== token) return;
     if (!visit) for (let j = 0; j < i; j++) again(j);
     const ok = await play(i); if (!ok || my !== token) return;
     /* a visit by a door: this step alone; the way back in place of Next; nothing is saved */
-    if (visit) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn next plv__visitback'; b.textContent = '← Back to your mission'; li.querySelector('.step__do').appendChild(b); b.addEventListener('click', close); return; }
+    if (visit) { visitBack(li); return; }
     const m = motion(st.id), last = i === STEPS.length - 1;
     /* a step with a two-state button has had its Next already */
     if (!(m.press && m.press.toggle)) await nextBtn(li, last ? 'Check what you learned' : 'Next step');
@@ -1348,6 +1410,17 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
     /* a name that shows its part (tools/plant-check.mjs L, tools/plant-names.mjs): which, is the camera still moving */
     look: () => ({ on: lookOn, moving: lookMoving, cam: K.cam, card: cardEl && !cardEl.hidden ? cardEl.dataset.k || '' : '', where: wWhere.hidden || !wWhere.querySelector('.plv__whp') ? null : (() => { const st = stageEl.getBoundingClientRect(), o = wWhere.querySelector('.plv__whp').getBoundingClientRect(), f = wWhere.querySelector('.plv__whf').getBoundingClientRect(), b = wWhere.getBoundingClientRect(); return { box: [b.left - st.left, b.top - st.top, b.right - st.left, b.bottom - st.top], part: [o.width, o.height], frame: [f.left - o.left, f.top - o.top, f.width, f.height], text: wWhere.textContent.trim() }; })() }), pressName: k => pressName(k), lookOff: () => { hideCard(); lookOff(true); },
     visit: () => visit ? { step: STEPS[visit.i].id, scene: visit.scene } : null,
+    /* a visit from the IB map (tools/ib-level.mjs, tools/plant-check.mjs Z): the step on show (its number as the pupil
+       reads it), the codes asked for, is its IB box open, the words of the way back (in place of Next: there once the
+       step's own play is over; at the top: always), and everything that wears the mark now: its kind (line: a paragraph
+       of the IB box; key: the box's line that says which names to press, or a name's chip; name: a name on the picture;
+       card: a pressed name's words; film: a film's button; caption: a film's words), its words (no SL or HL badge), is it
+       in sight, does it pulse */
+    mapVisit: () => hit ? { step: cur + 1, id: cur >= 0 ? STEPS[cur].id : '', codes: visit.codes.slice(), ibOpen: !!(liOf(cur) && liOf(cur).querySelector('details.plv__lvbox[data-lv="ib"][open]')),
+      back: (b => b ? b.textContent : '')(root.querySelector('.plv__visitback')), top: cb ? cb.textContent : '',
+      marked: [...root.querySelectorAll('.ib-hit, .ib-hitname')].map(el => { const c = el.cloneNode(true); c.querySelectorAll('.plv__sl, .plv__ln, .plv__fbar, .plv__xn').forEach(x => x.remove());
+        return { kind: el.matches('.plv-xlab') ? 'name' : el.matches('.plv__wb') ? 'film' : el.matches('.plv__wsay') ? 'caption' : el.matches('.plv__found, .plv__chip') ? 'key' : el.closest('.plv__card') ? 'card' : 'line',
+          text: (c.textContent || '').replace(/\s+/g, ' ').trim(), shown: el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible', pulse: el.classList.contains('ib-hit--go') || el.classList.contains('ib-hitname--go') }; }) } : null,
     goto: i => show(Math.max(0, Math.min(STEPS.length - 1, i))), end: () => { token++; cur = STEPS.length - 1; finish(false); return restAtEnd(); }, close
   };
 

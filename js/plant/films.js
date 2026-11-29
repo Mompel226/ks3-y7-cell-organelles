@@ -29,9 +29,9 @@
    bonds). The molecules drawn 3000 times bigger fade as the camera nears: nothing is drawn at two scales at once.
    ============================================================ */
 import * as THREE from '../vendor/three/build/three.module.min.js?v=0.185.1';
-import { magicStandard } from '../world/magic.js?v=202611292006';
-import { halo } from '../ib/stage.js?v=202611292006';
-import { makeWet } from './wet.js?v=202611292006';
+import { magicStandard } from '../world/magic.js?v=202611300605';
+import { halo } from '../ib/stage.js?v=202611300605';
+import { makeWet } from './wet.js?v=202611300605';
 
 export const FILM_X = 3000;
 

@@ -27,7 +27,7 @@
    js/plant/mapsee.js). The doors themselves (`doors()`), their addresses and the landing are as before.
    ============================================================ */
 const R = window.REV, { $, $$, h, esc } = R;
-import { level, levelSwitch } from './iblevel.js?v=202611292006';
+import { level, levelSwitch } from './iblevel.js?v=202611300605';
 const STORY = window.STORY;
 /* the IB guide's topic names (Biology guide, first assessment 2025) */
 const TOPIC = {
@@ -41,10 +41,11 @@ const TOPIC = {
 /* every place with an IB layer (story.js `course.ib`), in the order of the story (16 Nov 2026: eleven of the twelve) */
 export const PLACES = Object.keys(STORY).filter(id => STORY[id].course && STORY[id].course.ib);
 /* the plant cell's IB lines (js/plant/text.js COURSE: `chloroplast` B2.2.5 AHL; `vacuole` D2.3.2, D2.3.3, D2.3.6 SL and
-   D2.3.8 to D2.3.10 AHL) */
+   D2.3.9, D2.3.10 AHL. Not D2.3.8, since 29 Nov 2026: two science reads of the plant cell's rows found that its step 11
+   only names water potential, in the line of D2.3.9 and D2.3.10; the water potential view shows D2.3.8) */
 /* (16 Nov 2026: every statement of the side quest's IB lines, from the comments of its COURSE, not only B2.2.5 and D2.3:
    the audit found 51 taught statements with no door on the map) */
-export const PLANT = {'A1.1.3': 'sl', 'A2.2.10': 'sl', 'A2.2.11': 'sl', 'A2.2.2': 'sl', 'A2.2.6': 'sl', 'A2.2.8': 'sl', 'B1.1.2': 'sl', 'B1.1.3': 'sl', 'B1.1.5': 'sl', 'B1.1.6': 'sl', 'B2.1.1': 'sl', 'B2.1.10': 'sl', 'B2.1.16': 'hl', 'B2.1.2': 'sl', 'B2.1.4': 'sl', 'B2.1.7': 'sl', 'B2.1.8': 'sl', 'B2.2.1': 'sl', 'B2.2.5': 'hl', 'B2.2.7': 'hl', 'B2.2.8': 'hl', 'B2.3.6': 'sl', 'B2.3.7': 'hl', 'B3.1.7': 'sl', 'B3.1.8': 'sl', 'B3.1.9': 'sl', 'B3.2.1': 'sl', 'B3.2.18': 'hl', 'B3.2.7': 'sl', 'B4.2.4': 'sl', 'C1.1.11': 'hl', 'C1.1.3': 'sl', 'C1.1.4': 'sl', 'C1.1.5': 'sl', 'C1.1.6': 'sl', 'C1.2.1': 'sl', 'C1.2.2': 'sl', 'C1.2.4': 'sl', 'C1.2.5': 'sl', 'C1.3.1': 'sl', 'C1.3.11': 'hl', 'C1.3.12': 'hl', 'C1.3.13': 'hl', 'C1.3.14': 'hl', 'C1.3.15': 'hl', 'C1.3.16': 'hl', 'C1.3.2': 'sl', 'C1.3.3': 'sl', 'C1.3.5': 'sl', 'D2.3.10': 'hl', 'D2.3.2': 'sl', 'D2.3.3': 'sl', 'D2.3.6': 'sl', 'D2.3.8': 'hl', 'D2.3.9': 'hl', 'D3.3.3': 'sl'};
+export const PLANT = {'A1.1.3': 'sl', 'A2.2.10': 'sl', 'A2.2.11': 'sl', 'A2.2.2': 'sl', 'A2.2.6': 'sl', 'A2.2.8': 'sl', 'B1.1.2': 'sl', 'B1.1.3': 'sl', 'B1.1.5': 'sl', 'B1.1.6': 'sl', 'B2.1.1': 'sl', 'B2.1.10': 'sl', 'B2.1.16': 'hl', 'B2.1.2': 'sl', 'B2.1.4': 'sl', 'B2.1.7': 'sl', 'B2.1.8': 'sl', 'B2.2.1': 'sl', 'B2.2.5': 'hl', 'B2.2.7': 'hl', 'B2.2.8': 'hl', 'B2.3.6': 'sl', 'B2.3.7': 'hl', 'B3.1.7': 'sl', 'B3.1.8': 'sl', 'B3.1.9': 'sl', 'B3.2.1': 'sl', 'B3.2.18': 'hl', 'B3.2.7': 'sl', 'B4.2.4': 'sl', 'C1.1.11': 'hl', 'C1.1.3': 'sl', 'C1.1.4': 'sl', 'C1.1.5': 'sl', 'C1.1.6': 'sl', 'C1.2.1': 'sl', 'C1.2.2': 'sl', 'C1.2.4': 'sl', 'C1.2.5': 'sl', 'C1.3.1': 'sl', 'C1.3.11': 'hl', 'C1.3.12': 'hl', 'C1.3.13': 'hl', 'C1.3.14': 'hl', 'C1.3.15': 'hl', 'C1.3.16': 'hl', 'C1.3.2': 'sl', 'C1.3.3': 'sl', 'C1.3.5': 'sl', 'D2.3.10': 'hl', 'D2.3.2': 'sl', 'D2.3.3': 'sl', 'D2.3.6': 'sl', 'D2.3.9': 'hl', 'D3.3.3': 'sl'};
 /* the two films of the places' IB boxes (js/game/transcribe.js LINES, js/game/ribofilm.js STEPS: their lines, by level),
    opened from the map as from their boxes ('coursefilm'). `at`: the steps of the film (from 0) whose own lines carry each
    statement, so that a line of the map opens the film AT that step (28 Nov 2026; tools/ib-level.mjs Q proves the two
@@ -77,7 +78,7 @@ export async function doors() {
     C.ib.forEach((b, i) => b && b.p.forEach(([lv, code]) => String(code || '').split(/\s*,\s*/).filter(Boolean).forEach(c => { if (lv === 'sl' || lv === 'hl') { codes[c] = codes[c] === 'sl' ? 'sl' : lv; if (!(at[c] = at[c] || []).includes(i)) at[c].push(i); } })));
     out.push({ id, kind: 'place', title: STORY[id].title, codes, at });
   });
-  const [M, T] = await Promise.all([import('../membrane/text.js?v=202611292006'), import('../ib/text.js?v=202611292006')]);
+  const [M, T] = await Promise.all([import('../membrane/text.js?v=202611300605'), import('../ib/text.js?v=202611300605')]);
   out.push({ id: 'membrane', kind: 'view', title: 'The cell membrane: fluid and mosaic', codes: tagged(M.STEPS), at: stepsAt(M.STEPS) });
   T.CHAPTERS.forEach((c, i) => { const codes = tagged(c); if (Object.keys(codes).length) out.push({ id: 'atp-' + c.id, ci: i, kind: 'view', title: 'From glucose to ATP: ' + c.title.charAt(0).toLowerCase() + c.title.slice(1), codes, at: stepsAt(c.steps) }); });
   /* the insulin path, an Explore of the view (text.js EXPLORE 'x-insulin'): opened at its start */
@@ -86,7 +87,7 @@ export async function doors() {
   Object.entries(FILMS).forEach(([k, f]) => out.push({ id: 'film-' + k, film: k, kind: 'film', title: f.title, codes: Object.assign({}, f.codes), at: f.at }));
   /* the three views of 16 Nov 2026, each read from its own words (js/<view>/text.js STEPS, tagged as the others) */
   for (const [v, title] of [['water', 'Water potential'], ['light', 'From light to glucose'], ['fractionation', 'Cell fractionation lab']]) {
-    try { const m = await import('../' + v + '/text.js?v=202611292006');   /* (18 Nov 2026: a quote after the stamp, as tools/stamp.mjs wants it: inside backticks the stamp had stayed at 16 Nov, so a browser could have kept that day's text and the map's steps with it) */
+    try { const m = await import('../' + v + '/text.js?v=202611300605');   /* (18 Nov 2026: a quote after the stamp, as tools/stamp.mjs wants it: inside backticks the stamp had stayed at 16 Nov, so a browser could have kept that day's text and the map's steps with it) */
       const codes = tagged(m.STEPS || m); if (Object.keys(codes).length) out.push({ id: v, kind: 'view2', view: v, title, codes, at: stepsAt(m.STEPS) }); }
     catch (e) { /* (a view not on this copy of the site) */ }
   }
@@ -120,7 +121,7 @@ export async function openIBMap({ open, teacher, topic = null }) {
      plant cell's (their own files, the same shape). A file that is not on this copy of the site: its doors keep the
      rows they had */
   const SEE = { names: {}, lines: {} };
-  for (const f of ['./mapsee.js?v=202611292006', '../ib/mapsee.js?v=202611292006', '../plant/mapsee.js?v=202611292006']) {
+  for (const f of ['./mapsee.js?v=202611300605', '../ib/mapsee.js?v=202611300605', '../plant/mapsee.js?v=202611300605']) {
     try { const m = await import(f); if (m.NAMES && f[1] === '/') Object.assign(SEE.names, m.NAMES); Object.entries(m.LINES || {}).forEach(([k, v]) => { SEE.lines[k] = Object.assign(SEE.lines[k] || {}, v); }); } catch (e) { /* (not on this copy) */ }
   }
   D.forEach(d => Object.keys(d.codes).forEach(c => { const t = topicOf(c); if (!TOPIC[t]) return; ((all[t] = all[t] || new Map()).get(d) || all[t].set(d, []).get(d)).push(c); }));

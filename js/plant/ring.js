@@ -5,7 +5,7 @@
    loopMap), large, each stop with what happens there.
    ============================================================ */
 import * as THREE from '../vendor/three/build/three.module.min.js?v=0.185.1';
-import { loopMap } from './view.js?v=202611292006';
+import { loopMap } from './view.js?v=202611300605';
 
 export async function build() {
   return {

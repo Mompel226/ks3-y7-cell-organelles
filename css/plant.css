@@ -27,6 +27,31 @@ html.plv-open .tip{z-index:1100}
 .plv__panel.quest{position:relative;top:auto;right:auto;bottom:auto;left:auto;width:auto;max-height:none;margin:12px 12px 12px 0;z-index:3}
 .plv__count{font:800 14px/1 var(--sans,'Nunito',sans-serif);color:var(--qp-ink2)}
 /* in the game: a line that says this is a side quest, and how to return */
+/* a visit from the IB map (29 Nov 2026; view.js hitPaint): what carries the statement wears the game's yellow
+   (css/game.css .step__lv p.ib-hit: the same colours, the same two pulses, none with Reduce motion). A paragraph of
+   the IB box, the box's line that says which names to press, a card's words and a film's caption are yellow with
+   dark words, in light and in dark; a name on the picture, its chip and a film's button wear a yellow ring. */
+.plv i.plv__ln{display:none}
+.plv p.ib-hit{background:#FFE98A;color:#231A00;border-radius:6px;box-shadow:0 0 0 5px #FFE98A}
+.plv p.ib-hit b:not(.plv__sl),.plv p.ib-hit i,.plv p.ib-hit span{color:inherit}
+/* (one sentence of a card, where the card holds two statements) */
+.plv .plv__card span.ib-hit{background:#FFE98A;color:#231A00;border-radius:4px;box-shadow:0 0 0 3px #FFE98A;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.plv .plv__card span.ib-hit b{color:inherit}
+/* (a visit shows one step: its badge says the step's own number, not the list's count; css/game.css .step.is-peek) */
+.plv .step.plv-visit::before{content:attr(data-n)}
+.plv p.ib-hit--go{animation:plvhit .9s ease-in-out 2}
+@keyframes plvhit{0%,100%{background:#FFE98A;box-shadow:0 0 0 5px #FFE98A}50%{background:#FFC83D;box-shadow:0 0 0 9px #FFC83D}}
+.plv .plv__wsay.ib-hit{padding:2px 4px}
+.plv .plv__wsay.ib-hit .plv__wwas{color:#5E4B00}
+.plv .plv__chip.ib-hit{outline:3.5px solid #FFC83D;outline-offset:2px}
+/* (a film's button is yellow already: its mark is a dark line with the yellow ring round it, so that it shows on the box) */
+.plv .plv__wb.ib-hit{box-shadow:0 0 0 2px #231A00,0 0 0 7px #FFC83D;margin:5px 7px}
+.plv .plv__wb.ib-hit--go{animation:plvbtn .9s ease-in-out 2}
+@keyframes plvbtn{0%,100%{box-shadow:0 0 0 2px #231A00,0 0 0 7px #FFC83D}50%{box-shadow:0 0 0 2px #231A00,0 0 0 11px #FFC83D}}
+.plv .ibv__lab.ib-hitname span{outline:3px solid #FFC83D;outline-offset:2px}
+.plv .ibv__lab.ib-hitname--go span{animation:plvring .9s ease-in-out 2}
+@keyframes plvring{0%,100%{outline-width:3px;outline-offset:2px}50%{outline-width:6px;outline-offset:5px}}
+@media (prefers-reduced-motion:reduce){.plv p.ib-hit--go,.plv .plv__wb.ib-hit--go,.plv .ibv__lab.ib-hitname--go span{animation:none}}
 .plv__side{margin:2px 0 8px;padding:7px 10px;border:1.5px dashed #7CC96A;border-radius:12px;background:color-mix(in srgb,#7CC96A 10%,transparent);font-size:.92em}
 .plv__loop{margin:2px 0 8px;padding:4px 6px 0;border-radius:14px;background:color-mix(in srgb,var(--qp-accent) 6%,transparent);border:1.5px solid var(--qp-rule)}
 .plv__all{margin-top:.45em!important;font-weight:800}
@@ -164,7 +189,10 @@ details.plv__lvbox:not([open])>summary::after{content:" \25B8"}
 .plv__found b{white-space:nowrap;font-size:.92em}
 .plv__fbar{flex:1;min-width:60px;height:8px;border-radius:99px;background:rgba(114,67,192,.18);overflow:hidden}
 .plv__fbar i{display:block;height:100%;background:#2E8B5E}
-.plv--igcse .plv__lvbox[data-lv="ib"] .plv__found,.plv--igcse .plv__lvbox[data-lv="ib"] .plv__watch,.plv--igcse .plv__lvbox[data-lv="ib"] .plv__key{display:none}
+/* (29 Nov 2026: not the IB box's films. Since 19 Nov they are IB's own films, with IB's lines as their captions, lines
+   that stand nowhere else; with both courses on this rule hid their buttons, so those lines could not be reached.
+   Found when a row of the IB map opened the leaf for A1.1.3 with both courses on, and nothing was marked) */
+.plv--igcse .plv__lvbox[data-lv="ib"] .plv__found,.plv--igcse .plv__lvbox[data-lv="ib"] .plv__key{display:none}
 /* (a key of IB names, the membrane's, stays in the IB box when IGCSE is on too: it is not in the IGCSE box) */
 .plv--igcse .plv__lvbox[data-lv="ib"] .plv__key.plv__key--ib{display:block}
 .plv--igcse .plv__lvbox[data-lv="ib"] .plv__key--ib .plv__found{display:flex}

@@ -6,7 +6,7 @@
    Nothing is allocated while it runs: every molecule is an instance whose numbers are written in place.
    ============================================================ */
 import * as THREE from '../vendor/three/build/three.module.min.js?v=0.185.1';
-import { Y, COL, lipidKit, waterGeometry, haloTexture } from './scene.js?v=202611292006';
+import { Y, COL, lipidKit, waterGeometry, haloTexture } from './scene.js?v=202611300605';
 
 const BOB = 0.09, NECK = Y.head - Y.tailTop;      /* from the head's middle to where the tails begin */
 const LIT_TAIL = 0xffd98f, LIT_HEAD = 0xff9fd2;      /* the followed phospholipid's own light: its tails' and its head's colour, lighter */

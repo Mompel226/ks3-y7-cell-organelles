@@ -352,7 +352,11 @@ export const COURSE = {
     /* A2.2.8, A2.2.10, A2.2.11 (SL) */
     three: [['SL', 'Cells of animals, fungi and plants differ in their cell walls (present or not, and what they are made of), in the size and function of their vacuoles, and in chloroplasts and other plastids.'],
       ['SL', 'The IB name of this vacuole is the <b>sap vacuole</b>. You identify the chloroplast, the sap vacuole and the cell wall in electron micrographs, and you draw and annotate them with their functions.']],
-    /* C1.3.5 (SL); B2.2.5, C1.3.14 (AHL) */
+    /* C1.3.5 (SL); B2.2.5 (AHL) */
+    /* (29 Nov 2026, the science read: this comment also named the fourteenth statement of C1.3, thylakoids as systems for
+       the light-dependent reactions. The HL line here is B2.2.5, the adaptations of the chloroplast; WHERE the
+       light-dependent reactions occur is said at the light step, by the card of "thylakoid membrane". Its code is
+       not written here: the checks read the codes of these comments) */
     /* (17 Nov 2026: the SL line is now two, word for word as before: the first is said by a name on the picture, and
        the HL line by two more, XKEY.chloroplast; the second is the box's one line) */
     chloroplast: [['SL', 'Photosynthetic pigments absorb specific wavelengths of light. An electron in the pigment molecule is excited: light energy is transformed to chemical energy.'],
@@ -400,7 +404,11 @@ export const COURSE = {
     membrane: [['SL', 'The plasma membrane is a bilayer of phospholipids. Its hydrophobic core has a low permeability to large molecules and to hydrophilic particles, such as ions and polar molecules.'],
       ['SL', 'Integral proteins are embedded in the bilayer; peripheral proteins are attached to one of its surfaces.'],
       ['SL', 'This is the fluid mosaic model. Facilitated diffusion and active transport make the membrane selectively permeable.']],
-    /* D2.3.2, D2.3.3, D2.3.6 (SL); D2.3.8 to D2.3.10 (AHL) */
+    /* D2.3.2, D2.3.3, D2.3.6 (SL); D2.3.9, D2.3.10 (AHL) */
+    /* (29 Nov 2026, the science read: this comment also named the eighth statement of D2.3, water potential as the
+       potential energy of water per unit volume. The HL line below names water potential and does not say what it is:
+       it carries the two statements after it. The water potential view teaches that one. Its code is not written
+       here: the checks read the codes of these comments) */
     /* (22 Nov 2026: the SL line is now three, its three sentences word for word: the first is the box's one line; the
        second and the third are said on the picture, by the film of the cell in a solution: FILMS.solib) */
     vacuole: [['SL', 'Water moves by osmosis from a less concentrated solution to a more concentrated solution.'],
@@ -412,7 +420,12 @@ export const COURSE = {
          cells of a wilting leaf are plasmolysed. The fence that IGCSE's third line has; on show while the cell is soft:
          STATE below. No level: it is about this picture, not a statement of the guide) */
       ['', 'In the soft cell of this step, turgor pressure has fallen. The cell is not plasmolysed: its plasma membrane still touches the cell wall.']],
-    /* B1.1.5, A2.2.8 (SL); B3.2.18 (AHL) */
+    /* A2.2.8 (SL); B3.2.18 (AHL) */
+    /* (29 Nov 2026: this comment also named the fifth statement of B1.1, polysaccharides that store energy. No line of
+       this step says it: the first is about plastids, the second is about this picture, the third about phloem. The
+       picture shows a store of starch; the lines that carry that statement are the starch step's and the grain
+       step's. Found when each statement was given its line, IBMARK below. Its code is not written here: the checks
+       read the codes of these comments) */
     potato: [['SL', 'Plant cells have chloroplasts and other plastids.'],
       ['', 'In a potato cell each starch grain is inside a plastid that has no pigments. The guide says "other plastids" and does not name them.'],
       ['HL', 'Translocation of sap in the phloem: carbon compounds are loaded into the sieve tubes at sources and unloaded at sinks, with the help of companion cells.']],
@@ -439,6 +452,55 @@ export const COURSE = {
     loop: [['SL', 'Cell respiration produces ATP, using energy released from carbon compounds such as glucose. ATP distributes energy within the cell, for example for the synthesis of macromolecules: here, amylase. Aerobic respiration needs mitochondria.'],
       ['SL', 'The concentration of glucose in the blood is regulated by the hormones insulin and glucagon.']]
   }
+};
+/* ---------------- where each IB statement is said, step by step (29 Nov 2026) ----------------
+   A row of the IB map opens the plant cell at the statement's own step (view.js "a visit from the IB map"; the rows:
+   mapsee.js), and what carries the statement there is marked in yellow, as a place of the game marks its sentence
+   (js/game/quest.js ibPaint). The IB lines above carry their codes in the comment over each step, for the step as a
+   whole; this table says it for each statement. IBMARK[step][code]:
+     lines  the lines of COURSE.ib[step] whose sentences carry the statement (counted from 0);
+     names  where a name on the picture says those lines (XKEY: its `lines`), the names whose cards hold them: the
+            name is marked on the picture, and its card's words when it is pressed;
+     film   where a film of the IB box says them (FILMS: each shot's `line`), that film: its button is marked, and
+            each caption that is a piece of one of those lines. (The vacuole's D2.3.2 is a line of the box, and the
+            film shows it happen: both are marked.)
+     shots  with film, where one line holds two statements: the shots (their ids) whose captions are this one's.
+            The leaf's line of transpiration is B3.1.9 in its first sentence and B3.2.7 after it; its line about
+            hydrogen bonds is A1.1.3 for cohesion (with the xylem's shot: "cohesion ensures a continuous column")
+            and a statement that the map does not list for adhesion;
+     say    with names, where one card holds two statements: for a name, the sentences of its card (counted from
+            0) that are this one's; without it the whole card is marked;
+     with   a line of the step with NO level that fences the statement at this picture (what the picture does not
+            mean): it is marked with the statement's line, so that the two are read together. Glucose is absorbed
+            at step 19, and B2.1.7 is about pump proteins, which do not move glucose.
+   (shots, say and with: the science read of 29 Nov 2026, which found a caption of adhesion marked for cohesion, two
+   statements' sentences yellow on one card, and the pump proteins marked beside glucose with their fence shut.)
+   A line that is in the box is marked there. No statement is given to a line with no level: such a line is about this
+   picture, not a statement of the guide. Every statement of a step's comment that the map lists (js/game/ibmap.js
+   PLANT) has its entry, and every row of mapsee.js has one: tools/plant-mapsee.mjs proves both, and that each line
+   is where the entry says (the box, a name's card, a film). */
+export const IBMARK = {
+  leaf: { 'B3.1.7': { lines: [0, 1], film: 'co2ib' }, 'B3.1.8': { lines: [0] }, 'B3.1.9': { lines: [2], film: 'h2oib', shots: ['tib-leaf'] }, 'B3.2.7': { lines: [2], film: 'h2oib', shots: ['tib-evap', 'tib-cap', 'tib-xylem'] },
+    'A1.1.3': { lines: [3, 2], film: 'h2oib', shots: ['tib-coh', 'tib-xylem'] } },
+  cell: { 'A2.2.2': { lines: [0] } },
+  open: { 'A2.2.6': { lines: [0] }, 'B2.2.1': { lines: [1] }, 'B2.2.7': { lines: [2] }, 'B2.2.8': { lines: [2] } },
+  three: { 'A2.2.8': { lines: [0] }, 'A2.2.10': { lines: [1] }, 'A2.2.11': { lines: [1] } },
+  chloroplast: { 'C1.3.5': { lines: [0, 1], names: ['xpig'] }, 'B2.2.5': { lines: [2], names: ['xthy', 'xstr'] } },
+  light: { 'C1.3.1': { lines: [0] }, 'C1.3.2': { lines: [1], names: ['xglu'] }, 'C1.3.3': { lines: [2], names: ['xoxy'] }, 'C1.3.11': { lines: [3], names: ['xtm'], say: { xtm: [0] } }, 'C1.3.12': { lines: [4], names: ['xtm'], say: { xtm: [1] } }, 'C1.3.13': { lines: [4], names: ['xtm'], say: { xtm: [1] } },
+    'C1.3.14': { lines: [3, 4], names: ['xtm'] }, 'C1.3.15': { lines: [5], names: ['xstm'] }, 'C1.3.16': { lines: [5], names: ['xstm'] } },
+  starch: { 'B1.1.2': { lines: [0, 3], names: ['xpol', 'xgly'], say: { xpol: [0] } }, 'B1.1.5': { lines: [2], names: ['xpol'], say: { xpol: [1] } }, 'C1.1.3': { lines: [1] } },
+  grain: { 'B1.1.3': { lines: [1], names: ['xhyd'] }, 'B1.1.5': { lines: [0] } },
+  wall: { 'B1.1.6': { lines: [0, 1, 2], names: ['xcel', 'xhb'] } },
+  membrane: { 'B2.1.1': { lines: [0], names: ['xbil'] }, 'B2.1.2': { lines: [0], names: ['xcore'] }, 'B2.1.4': { lines: [1], names: ['xint', 'xper'] }, 'B2.1.8': { lines: [2] }, 'B2.1.10': { lines: [2] } },
+  vacuole: { 'D2.3.2': { lines: [0], film: 'solib' }, 'D2.3.3': { lines: [1, 2], film: 'solib' }, 'D2.3.6': { lines: [1, 2], film: 'solib' }, 'D2.3.9': { lines: [3] }, 'D2.3.10': { lines: [3] } },
+  potato: { 'A2.2.8': { lines: [0], with: [1] }, 'B3.2.18': { lines: [2] } },
+  mouth: { 'B1.1.3': { lines: [0] }, 'C1.1.3': { lines: [0] }, 'C1.1.4': { lines: [1] }, 'C1.1.5': { lines: [1] }, 'C1.1.11': { lines: [2] } },
+  folds: { 'B4.2.4': { lines: [0] } },
+  villus: { 'B3.2.1': { lines: [0] } },
+  cells: { 'A2.2.10': { lines: [0] }, 'A2.2.11': { lines: [0] }, 'B2.3.6': { lines: [0] }, 'B2.3.7': { lines: [1] } },
+  gut: { 'C1.1.6': { lines: [0] }, 'B2.1.4': { lines: [0] } },
+  blood: { 'B2.1.7': { lines: [0], with: [1] }, 'B2.1.16': { lines: [2] } },
+  loop: { 'C1.2.1': { lines: [0] }, 'C1.2.2': { lines: [0] }, 'C1.2.4': { lines: [0] }, 'C1.2.5': { lines: [0] }, 'D3.3.3': { lines: [1] } }
 };
 /* ---------------- the course's own word on each button (20 Nov 2026) ----------------
    Daniel, 18 Nov 2026, with IB on: "everything that is vocabulary, make sure it aligns with the way the students should
