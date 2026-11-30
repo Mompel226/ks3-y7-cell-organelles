@@ -9,8 +9,8 @@
    keeps its own line. The statements' short NAMES are not here: the map keeps one table of them (js/game/mapsee.js),
    so that a statement has one name, whoever teaches it.
      LINES = { '<door>': { '<code>': [[step, 'line'], …] } }
-     door   the map's own id (ibmap.js doors()): 'membrane', 'atp-<chapter id>', 'atp-x-insulin', 'water', 'light',
-            'fractionation'
+     door   the map's own id (ibmap.js doors()): 'membrane', 'atp-<chapter id>', 'atp-x-insulin', 'atp-x-gpcr', 'water',
+            'light', 'fractionation'
      step   the number the student sees, from 1 (the map turns it into its own index). It must be a step that TEACHES
             that statement: a paragraph tagged with the code in that step of the view's text.js
      line   what the student SEES there: one sentence, at most 12 words, plain text (no HTML), no code in it
@@ -108,6 +108,15 @@ export const LINES = {
     'C2.1.7': [[7, 'The signal passes from protein to protein inside the cell.']],
     'C2.1.11': [[5, 'Inside the cell, the receptor adds phosphate groups to its own tyrosines.']],
     'D3.3.3': [[1, 'Insulin arrives in the blood at a muscle cell.']],
+  },
+  /* (30 Nov 2026) "Explore: noradrenaline and its receptor": the game's way out opens it, and the map's rows for C2.1.9
+     and C2.1.10 */
+  'atp-x-gpcr': {
+    'C2.1.1': [[1, 'Noradrenaline, the ligand, moves at random outside the cell.']],
+    'C2.1.5': [[1, 'A nerve ending releases noradrenaline close to the gland cell.']],
+    'C2.1.7': [[7, 'The whole path in one picture, from noradrenaline to cAMP.']],
+    'C2.1.9': [[2, 'A receptor through the membrane, and a G protein beside it.'], [4, 'The receptor changes shape, binds the G protein and activates it.']],
+    'C2.1.10': [[5, 'The active part of the G protein binds to the enzyme.'], [6, 'The enzyme makes cAMP from ATP, one molecule after another.']],
   },
   'water': {
     'D2.3.1': [[1, 'Water molecules surround an ion and a glucose molecule: solvation.']],

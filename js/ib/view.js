@@ -28,11 +28,11 @@
    Checks: tools/ib-check.mjs.
    ============================================================ */
 import * as THREE from '../vendor/three/build/three.module.min.js?v=0.185.1';
-import { makeStage, smooth, V, glow } from './stage.js?v=202611300605';
-import { CHAPTERS, EXPLORE, LEVELS } from './text.js?v=202611300605';
-import { level, levelSwitch, skip, hlOnly, hlNote, fit } from '../game/iblevel.js?v=202611300605';
-import { marks, codesOf } from './mark.js?v=202611300605';      /* (a visit from the IB map marks its sentence) */
-import { found, learn } from './found.js?v=202611300605';        /* (which names with a card have been opened) */
+import { makeStage, smooth, V, glow } from './stage.js?v=202611302050';
+import { CHAPTERS, EXPLORE, LEVELS } from './text.js?v=202611302050';
+import { level, levelSwitch, skip, hlOnly, hlNote, fit } from '../game/iblevel.js?v=202611302050';
+import { marks, codesOf } from './mark.js?v=202611302050';      /* (a visit from the IB map marks its sentence) */
+import { found, learn } from './found.js?v=202611302050';        /* (which names with a card have been opened) */
 /* the IB level (js/game/iblevel.js; Daniel, 16 Nov 2026: "there is no SL HL toggle … my SL students … are struggling"): its
    switch in the header; at SL the HL lines are hidden, a chapter or step of HL lines only is marked HL on its button, and
    Next and Back go past it (the link reaction and the Krebs cycle are HL only); it opens when its button is pressed */
@@ -130,7 +130,7 @@ function styles() {
   let l = document.querySelector('link[data-ibcss]');
   if (!l) {
     l = document.createElement('link'); l.rel = 'stylesheet'; l.dataset.ibcss = '1';
-    l.href = new URL('../../css/ib.css?v=202611300605', import.meta.url).href; document.head.appendChild(l);
+    l.href = new URL('../../css/ib.css?v=202611302050', import.meta.url).href; document.head.appendChild(l);
   }
   return l;
 }
@@ -139,7 +139,7 @@ function styles() {
 const mods = {}, modFails = {};
 function chapterModule(def) {
   const k = def.mod;
-  return mods[k] || (mods[k] = import('./' + k + '.js?v=202611300605' + (modFails[k] ? '&r=' + modFails[k] : ''))
+  return mods[k] || (mods[k] = import('./' + k + '.js?v=202611302050' + (modFails[k] ? '&r=' + modFails[k] : ''))
     .catch(e => { delete mods[k]; modFails[k] = (modFails[k] || 0) + 1; throw e; }));
 }
 /* the game calls this when a place's IB door first shows, never before: the view's code, its styles and its map arrive
@@ -228,11 +228,13 @@ export function openIB({ mount = document.body, inGame = false, start = null, on
       /* a camera move goes straight from the view it starts at to the view it ends at (never through the views between) */
       const VW = scene.views, clampI = x => Math.max(0, Math.min(VW.length - 1, Math.round(x)));
       /* a view that says what it must hold stands as far back as this screen needs (stage.js fitView) */
-      /* (a phone's picture is lower and has the key and the scale bar along its foot: a view may look at another point there, `atN`) */
-      const vw = i => { const w = VW[i].fit ? Object.assign({}, VW[i], stage.fitView(VW[i])) : VW[i]; return stacked() && w.atN ? Object.assign({}, w, { at: w.atN }) : w; };
+      /* (a phone's picture is lower and has the key and the scale bar along its foot: a view may look at another point there, `atN`,
+         and from another distance, `distN`: 30 Nov 2026, the path "noradrenaline and its receptor", whose names of the two
+         sides need room beside the proteins) */
+      const vw = i => { const w = VW[i].fit ? Object.assign({}, VW[i], stage.fitView(VW[i])) : VW[i]; return stacked() && (w.atN || w.distN) ? Object.assign({}, w, w.atN && { at: w.atN }, w.distN && { dist: w.distN }) : w; };
       let v;
       if (tw && tw.to.cam != null && tw.from.cam !== tw.to.cam) { const a = clampI(tw.from.cam), b = clampI(tw.to.cam), f = (K.cam - tw.from.cam) / (tw.to.cam - tw.from.cam); v = stage.between(vw(a), vw(b), Math.max(0, Math.min(1, f))); }
-      else { const c = clampI(K.cam), w = vw(c); v = { at: w.at.clone(), dist: w.dist, dir: w.dir.clone(), up: w.up.clone() }; }
+      else { const c = clampI(K.cam), w = vw(c); v = { at: w.at.clone(), dist: w.dist, lens: w.lens, dir: w.dir.clone(), up: w.up.clone() }; }
       /* the pupil may turn the picture a little (a drag), round the point looked at */
       if (drag.yaw || drag.pitch) {
         const q = new THREE.Quaternion().setFromAxisAngle(v.up, drag.yaw), side = new THREE.Vector3().crossVectors(v.up, v.dir).normalize();
@@ -254,7 +256,10 @@ export function openIB({ mount = document.body, inGame = false, start = null, on
     stage.setNums(scene.nums ? scene.nums(K).map(it => it.cls || numsNow === 'all' || (Array.isArray(numsNow) && numsNow.includes(+it.n)) ? it : Object.assign({ off: true }, it)) : []);
     /* no name stands on the board, the key, the hint, or on what the chapter marks (the Krebs wheel's seat names) */
     const ko = [];
-    if (!boardEl.hidden) { const b = boardEl.getBoundingClientRect(), s0 = stageEl.getBoundingClientRect(); if (b.width) ko.push({ l: b.left - s0.left, r: b.right - s0.left, t: b.top - s0.top, b: b.bottom - s0.top }); }
+    /* (the board only while it stands ON the picture. Where the picture is above the words, the board is under the words
+       and scrolls with them: as the words scrolled, its place passed behind the picture and the names moved away from
+       it. Found on 30 Nov 2026 at the insulin path's last step on a phone, when a button under its words made them longer) */
+    if (!boardEl.hidden && boardEl.parentNode === stageEl) { const b = boardEl.getBoundingClientRect(), s0 = stageEl.getBoundingClientRect(); if (b.width) ko.push({ l: b.left - s0.left, r: b.right - s0.left, t: b.top - s0.top, b: b.bottom - s0.top }); }
     if (!keyEl.hidden) { const b = keyEl.getBoundingClientRect(), s0 = stageEl.getBoundingClientRect(); if (b.width) ko.push({ l: b.left - s0.left, r: b.right - s0.left, t: b.top - s0.top, b: b.bottom - s0.top }); }
     if (!picEl.hidden) { const b = picEl.getBoundingClientRect(), s0 = stageEl.getBoundingClientRect(); if (b.width) ko.push({ l: b.left - s0.left, r: b.right - s0.left, t: b.top - s0.top, b: b.bottom - s0.top }); }
     if (scene.keepOut) ko.push(...scene.keepOut());
@@ -381,6 +386,10 @@ export function openIB({ mount = document.body, inGame = false, start = null, on
     const go = () => chapterModule(CHAPTERS[n]).then(m => m.prefetch && m.prefetch()).catch(() => fetched.delete(n));
     if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 2000 }); else setTimeout(go, 300);
   }
+  /* the Explore paths that the step on show opens. At SL, none that holds HL lines only (30 Nov 2026: the insulin path's
+     last step opens "noradrenaline and its receptor", C2.1.9 and C2.1.10, which SL does not study) */
+  const xNow = () => ((steps[si] && steps[si].x) || []).filter(id => EXPLORE[id] && !slSkips(EXPLORE[id]));
+  function drawX() { $('.ibv__xs').innerHTML = xNow().map(id => `<button type="button" class="ibv__xb" data-x="${id}">🧭 ${esc(EXPLORE[id].title)}</button>`).join(''); }
   async function show(s, { replay = true } = {}) {
     const my = ++token; si = s;
     const st = steps[s], sst = scene.steps[s] || { phases: [] };
@@ -396,7 +405,7 @@ export function openIB({ mount = document.body, inGame = false, start = null, on
     if (stepsEl.children.length !== steps.length || stepsEl.dataset.of !== String(ci)) stepsEl.dataset.of = String(ci), stepsEl.innerHTML = steps.map((x, k) => `<button type="button" data-s="${k}"${hlOnly(x) ? ' data-hlo=""' : ''} aria-label="Step ${k + 1}${x.h ? ': ' + esc(x.h) : ''}">${k + 1}</button>`).join('');
     Array.from(stepsEl.children).forEach((b, k) => { if (k === s) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
     upB.hidden = !xRet;
-    if (xRet) { const P = CHAPTERS[xRet.ci]; upB.textContent = '← Back to ' + (/^\d+$/.test(P.n) ? `chapter ${P.n}: ${P.short}` : P.short); }
+    if (xRet) upB.textContent = '← Back to ' + retName();
     textEl.innerHTML = (st.h ? `<h3 class="ibv__sth">${esc(st.h)}</h3>` : '') + hlNote(st) + paras(st.t); termsIn(textEl);
     card = ''; drawFind(); arrowClear();
     picEl.textContent = sst.pic || (scene.pic ? scene.pic(s) : '');
@@ -415,25 +424,27 @@ export function openIB({ mount = document.body, inGame = false, start = null, on
       paperEl.innerHTML = scene.paper(s); termsIn(paperEl); paperEl.scrollTop = 0;
       if (scene.wire) scene.wire(paperEl, s, { open: id => { const k = CHAPTERS.findIndex(c => c.id === id); if (k >= 0) openChapter(k, 0); }, changed: () => {} });
     }
-    const xs = (st.x || []).map(id => EXPLORE[id] ? `<button type="button" class="ibv__xb" data-x="${id}">🧭 ${esc(EXPLORE[id].title)}</button>` : '').join('');
-    $('.ibv__xs').innerHTML = xs;
-    (st.x || []).forEach(id => {
-      if (!EXPLORE[id] || fetchedX.has(id)) return; fetchedX.add(id);
+    drawX();
+    xNow().forEach(id => {
+      if (fetchedX.has(id)) return; fetchedX.add(id);
       const go = () => chapterModule(EXPLORE[id]).then(m => m.prefetch && m.prefetch()).catch(() => fetchedX.delete(id));
       if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 2500 }); else setTimeout(go, 400);
     });
-    backB.disabled = skip(steps, s, -1) < 0 && !xRet && ci === 0; againB.disabled = true; nextB.disabled = true; nextB.classList.remove('pulse');
+    backB.disabled = noBack(s); againB.disabled = true; nextB.disabled = true; nextB.classList.remove('pulse');
     const last = skip(steps, s, 1) >= steps.length;
-    nextB.textContent = last ? (xRet ? 'Back to the chapter →' : nextChapterLabel()) : 'Next step →';
+    nextB.textContent = last ? lastLabel() : 'Next step →';
     drag.home = true;
-    Object.assign(K, knobsAfter(s - 1)); stage.showLabels({}); stage.setRest(false);
+    /* (a picture's standing names: those that stay on show while a step plays, as the two sides of a membrane; they are
+       names with `always`, stage.js) */
+    const standing = () => (scene.standing ? scene.standing(stacked()) : {});
+    Object.assign(K, knobsAfter(s - 1)); stage.showLabels(standing()); stage.setRest(false);
     if (replay) for (const ph of phasesOf(sst)) {
       /* a hold: nothing moves while what takes part is named, then the step goes on (memory name-it-on-the-picture) */
       if (ph.hold) {
         if (TEST) continue;
-        stage.showLabels(ph.labs || {}); stage.setRest(true);
+        stage.showLabels(Object.assign({}, standing(), (stacked() && ph.labsN) || ph.labs || {})); stage.setRest(true);      /* (labsN: a hold's own names on a phone's small picture, as a step's) */
         await new Promise(r => setTimeout(r, ph.hold)); if (my !== token) return;
-        stage.showLabels({}); stage.setRest(false); continue;
+        stage.showLabels(standing()); stage.setRest(false); continue;
       }
       await tweenTo(ph); if (my !== token) return;
     }
@@ -455,6 +466,12 @@ export function openIB({ mount = document.body, inGame = false, start = null, on
     if (boardEl.parentNode !== home) { if (narrow) findEl.after(boardEl); else stageEl.appendChild(boardEl); }
     boardEl.classList.toggle('ibv__board--panel', narrow);
   }
+  /* an Explore path leads back to the step that opened it: a chapter's, or (30 Nov 2026) another Explore path's (the
+     insulin path's last step opens "noradrenaline and its receptor"; before, only a chapter could open one, and the
+     way back read its name from CHAPTERS) */
+  const noBack = s => skip(steps, s, -1) < 0 && !xRet && (ci === 0 || typeof ci === 'string');
+  const retName = () => { if (typeof xRet.ci === 'string') return EXPLORE[xRet.ci].title.replace(/^Explore: /, ''); const P = CHAPTERS[xRet.ci]; return /^\d+$/.test(P.n) ? `chapter ${P.n}: ${P.short}` : P.short; };
+  const lastLabel = () => (xRet ? (typeof xRet.ci === 'string' ? `Back to ${retName()} →` : 'Back to the chapter →') : nextChapterLabel());
   function nextChapterLabel() { const n = nextOpen(ci); return n != null ? (/^\d+$/.test(CHAPTERS[n].n) ? `Chapter ${CHAPTERS[n].n}: ${CHAPTERS[n].short} →` : `${CHAPTERS[n].short} →`) : (inGame ? 'Back to the game →' : 'The end'); }
   function nextOpen(i) { if (typeof i !== 'number') return null; for (let j = i + 1; j < CHAPTERS.length; j++) if (!CHAPTERS[j].soon && !slSkips(CHAPTERS[j])) return j; return null; }
   /* a chapter opened by Next or Back starts at its first (or last) step shown at this level */
@@ -473,10 +490,10 @@ export function openIB({ mount = document.body, inGame = false, start = null, on
   againB.addEventListener('click', () => show(si));
   const relevel = () => {
     if (closed) { document.removeEventListener('iblevel', relevel); return; }
-    if (steps.length && !loading) drawFind();
+    if (steps.length && !loading) { drawFind(); drawX(); }
     if (!steps.length || loading || nextB.disabled) return;
-    backB.disabled = skip(steps, si, -1) < 0 && !xRet && ci === 0;
-    nextB.textContent = skip(steps, si, 1) >= steps.length ? (xRet ? 'Back to the chapter →' : nextChapterLabel()) : 'Next step →';
+    backB.disabled = noBack(si);
+    nextB.textContent = skip(steps, si, 1) >= steps.length ? lastLabel() : 'Next step →';
   };
   document.addEventListener('iblevel', relevel);
   stepsEl.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || loading) return; show(+b.dataset.s); });

@@ -11,7 +11,7 @@ import * as THREE from '../vendor/three/build/three.module.min.js?v=0.185.1';
    the browser cannot answer with its failure */
 const got = {}, failed = {};
 export function loadProt(key) {
-  return got[key] || (got[key] = import('./prot/' + key + '.js?v=202611300605' + (failed[key] ? '&r=' + failed[key] : ''))
+  return got[key] || (got[key] = import('./prot/' + key + '.js?v=202611302050' + (failed[key] ? '&r=' + failed[key] : ''))
     .then(m => m.PROT, e => { delete got[key]; failed[key] = (failed[key] || 0) + 1; throw e; }));
 }
 export const loadProts = keys => Promise.all(keys.map(loadProt));
@@ -28,7 +28,7 @@ function partGeo(p) {
 }
 
 /* a protein's material: soft, with a rim of light; `glass` makes it see-through with a brighter rim */
-export function protMat(color, { glass = false, opacity = 0.42, rim = 0xffffff, rimK = 0.5, emissive = 0.16, hole = null } = {}) {
+export function protMat(color, { glass = false, opacity = 0.42, rim = 0xffffff, rimK = 0.5, emissive = 0.16, hole = null, tube = null } = {}) {
   const m = new THREE.MeshStandardMaterial({ color, roughness: 0.48, metalness: 0.0, envMapIntensity: 0.85, emissive: color, emissiveIntensity: emissive,
     transparent: glass, opacity: glass ? opacity : 1, depthWrite: !glass, side: glass ? THREE.DoubleSide : THREE.FrontSide });
   const rc = new THREE.Color(rim);
@@ -37,12 +37,19 @@ export function protMat(color, { glass = false, opacity = 0.42, rim = 0xffffff, 
      molecule in its active site is seen, with the rest of the protein round it */
   const H = hole || { value: new THREE.Vector4(0, 0, 0, 0) };
   m.userData.hole = H;
+  /* a second kind of window (30 Nov 2026, "noradrenaline and its receptor"): a round tunnel towards the viewer (world x, y of
+     its middle line; z: where it starts; w: its radius, 0: none): nothing of the surface is drawn in front of z inside it.
+     A ball-shaped window wide enough to clear the whole front of the enzyme's active site left a loose flake of surface
+     above the enzyme (a lobe whose foot was inside the ball) */
+  const T = tube || { value: new THREE.Vector4(0, 0, 0, 0) };
+  m.userData.tube = T;
   m.onBeforeCompile = sh => {
-    sh.uniforms.uRim = m.userData.rim; sh.uniforms.uRimC = { value: rc }; sh.uniforms.uHole = H;
+    sh.uniforms.uRim = m.userData.rim; sh.uniforms.uRimC = { value: rc }; sh.uniforms.uHole = H; sh.uniforms.uTube = T;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-        if (uHole.w > 0.0 && distance(vWP, uHole.xyz) < uHole.w) discard;`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uRim; uniform vec3 uRimC; uniform vec4 uHole; varying vec3 vWP;')
+        if (uHole.w > 0.0 && distance(vWP, uHole.xyz) < uHole.w) discard;
+        if (uTube.w > 0.0 && vWP.z > uTube.z && distance(vWP.xy, uTube.xy) < uTube.w) discard;`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uRim; uniform vec3 uRimC; uniform vec4 uHole; uniform vec4 uTube; varying vec3 vWP;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float rimF = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 2.4);
         totalEmissiveRadiance += uRimC * rimF * uRim;`);
@@ -57,14 +64,14 @@ export function protMat(color, { glass = false, opacity = 0.42, rim = 0xffffff, 
    on 5 Nov 2026 to save its per-frame shader checks, drew GLUT4 differently (1.6 % of the picture) */
 export function protein(P, { color = 0x8fb7ff, colors = {}, glass = false, opacity, rimK } = {}) {
   const g = new THREE.Group(); g.name = 'prot-' + P.key;
-  const mats = {}, hole = { value: new THREE.Vector4(0, 0, 0, 0) };
+  const mats = {}, hole = { value: new THREE.Vector4(0, 0, 0, 0) }, tube = { value: new THREE.Vector4(0, 0, 0, 0) };
   P.parts.forEach(p => {
     const c = colors[p.grp] != null ? colors[p.grp] : color;
-    const m = mats[c] || (mats[c] = protMat(c, { glass, opacity, rimK, hole }));
+    const m = mats[c] || (mats[c] = protMat(c, { glass, opacity, rimK, hole, tube }));
     const mesh = new THREE.Mesh(partGeo(p), m); mesh.userData = { chain: p.chain, grp: p.grp }; g.add(mesh);
   });
   const sites = {}; Object.keys(P.sites || {}).forEach(k => { sites[k] = new THREE.Vector3(...P.sites[k]); });
-  g.userData = { key: P.key, name: P.name, source: P.source, sites, box: P.box, mats, hole: hole.value };
+  g.userData = { key: P.key, name: P.name, source: P.source, sites, box: P.box, mats, hole: hole.value, tube: tube.value };
   return g;
 }
 export function siteW(obj, name, out = new THREE.Vector3()) { const s = obj.userData.sites[name]; return s ? obj.localToWorld(out.copy(s)) : null; }

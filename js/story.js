@@ -630,7 +630,11 @@ window.STORY = {
         null
       ],
       ib: [
-        { p: [
+        /* (30 Nov 2026, Daniel's "Yes, build it": the receptor, the G protein and the enzyme are shown in one place,
+           the Explore "noradrenaline and its receptor" of the IB views, js/ib/text.js EXPLORE; this step shows the
+           chemical arrive and cAMP spread. `ibx`: a door to that Explore, for HL only (C2.1 has no SL content), drawn
+           only when the view holds it, quest.js) */
+        { ibx: 'x-gpcr', p: [
           ["sl", "C2.2.5", "The nerve ending and this gland cell meet at a synapse: a junction between a neuron and an effector cell. The signal passes in one direction only."],
           ["hl", "C2.1.9, C2.1.10", "The nerve ending releases noradrenaline. Noradrenaline binds a receptor in the plasma membrane that is coupled to a G protein: the G protein activates an enzyme that makes cAMP (cyclic AMP). cAMP is the second messenger: it carries the signal inside the cell. Adrenaline (epinephrine) works in the same way."],
           ["hl", "C2.1.5", "A neurotransmitter acts only near the place where it is released. A hormone, such as insulin, travels in the blood to distant cells."]

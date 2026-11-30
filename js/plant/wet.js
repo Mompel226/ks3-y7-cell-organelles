@@ -48,8 +48,8 @@
    The film's time decides nothing here that a pupil must read: a still (Reduce motion) is a fixed moment of each shot.
    ============================================================ */
 import * as THREE from '../vendor/three/build/three.module.min.js?v=0.185.1';
-import { magicStandard } from '../world/magic.js?v=202611300605';
-import { halo } from '../ib/stage.js?v=202611300605';
+import { magicStandard } from '../world/magic.js?v=202611302050';
+import { halo } from '../ib/stage.js?v=202611302050';
 
 /* the numbers of the picture (nm) */
 export const WET = {

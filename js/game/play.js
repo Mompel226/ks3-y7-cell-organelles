@@ -5,24 +5,24 @@
    step again with everything in place.
    ============================================================ */
 import * as THREE from '../vendor/three/build/three.module.min.js?v=0.185.1';
-import { token, ribbon, chain, tween as tween0, wait as wait0, burst, wave, AMINO_COLORS, amylase, strand, AMY_S } from './actors.js?v=202611300605';
-import { state, COST, RESPIRE } from './state.js?v=202611300605';
-import { nanoPatch, heroPoint, along, loadATP, H_COL, glowPoints, ionStream, atpMaker, haloSprite, nucleotide, nucleotideMats } from '../world/mitoparts.js?v=202611300605';
-import { TRUE, STEPS, trueTrack, trueMotor, glowSprite, amylaseCore } from '../world/tracks.js?v=202611300605';
-import { sound } from './sound.js?v=202611300605';
-import { magicStandard } from '../world/magic.js?v=202611300605';
-import { buildCrowd } from '../world/crowd.js?v=202611300605';
-import { Names } from './names.js?v=202611300605';
-import { makePit } from './clathrin.js?v=202611300605';
-import { makeFlow, flowCheck } from './wayflow.js?v=202611300605';
-import { level } from './iblevel.js?v=202611300605';
+import { token, ribbon, chain, tween as tween0, wait as wait0, burst, wave, AMINO_COLORS, amylase, strand, AMY_S } from './actors.js?v=202611302050';
+import { state, COST, RESPIRE } from './state.js?v=202611302050';
+import { nanoPatch, heroPoint, along, loadATP, H_COL, glowPoints, ionStream, atpMaker, haloSprite, nucleotide, nucleotideMats } from '../world/mitoparts.js?v=202611302050';
+import { TRUE, STEPS, trueTrack, trueMotor, glowSprite, amylaseCore } from '../world/tracks.js?v=202611302050';
+import { sound } from './sound.js?v=202611302050';
+import { magicStandard } from '../world/magic.js?v=202611302050';
+import { buildCrowd } from '../world/crowd.js?v=202611302050';
+import { Names } from './names.js?v=202611302050';
+import { makePit } from './clathrin.js?v=202611302050';
+import { makeFlow, flowCheck } from './wayflow.js?v=202611302050';
+import { level } from './iblevel.js?v=202611302050';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 /* the Explorer film, fetched when it is opened, not with the page (5 Nov 2026, speed) */
-const openCopyFilm = o => import('./transcribe.js?v=202611300605').then(m => m.openCopyFilm(o));
+const openCopyFilm = o => import('./transcribe.js?v=202611302050').then(m => m.openCopyFilm(o));
 /* the course film of the ribosomes (js/game/ribofilm.js), fetched when its door is pressed; and the doors of the course
    boxes (quest.js courseSwitch: 'coursefilm'): the film opens over the place, and the place is as it was when it closes */
-const openRiboFilm = o => import('./ribofilm.js?v=202611300605').then(m => m.openRiboFilm(o));
+const openRiboFilm = o => import('./ribofilm.js?v=202611302050').then(m => m.openRiboFilm(o));
 let filmOpen = false;
 document.addEventListener('coursefilm', async e => {
   if (filmOpen) return; filmOpen = true;
@@ -1599,7 +1599,7 @@ export function makePlay(world, quest) {
   function porePrep() {
     if (PD) return PD.ready;
     PD = { ready: null };
-    PD.ready = import('../world/pore.js?v=202611300605').then(async m => {
+    PD.ready = import('../world/pore.js?v=202611302050').then(async m => {
       const P = await m.buildPore({ p0: DOOR.p, n0: DOOR.n, e1: DOOR.e1, e2: DOOR.e2, R: N.r, sy: N.sy, cut: PORE_TURN });
       P.group.matrixAutoUpdate = false;
       P.group.matrix.makeBasis(DOOR.e1, DOOR.n, DOOR.e2).scale(V(0.001, 0.001, 0.001)).setPosition(DOOR.p);
@@ -5032,7 +5032,8 @@ export function makePlay(world, quest) {
      "noradrenaline", and the message is many small lights, "cAMP: the second messenger" (C2.1.9, C2.1.10: a second
      messenger is molecules that spread, so no single ball of light), "the membranes fuse: they are fluid" (B2.1.13),
      "clathrin: a coat protein" (B2.2.9). The receptor, the G protein and the enzyme are not drawn, so they have no
-     name on the picture: they stay in the box */
+     name on the picture: they stay in the box (30 Nov 2026: and the box has a door to where they are drawn at true
+     size, the IB views' Explore "noradrenaline and its receptor": story.js `ibx`, quest.js) */
   const EXW = { 'x-mem': { ib: 'plasma membrane<br>(cell membrane)', card: 'x-mem' }, 'x-pit': { ib: 'coated pit', hl: 'clathrin:<br>a coat protein', card: 'x-pit' }, 'x-pit2': { ib: 'coated pit', hl: 'clathrin-coated pit' } };   /* (the science read: "clathrin" is a word of B2.2.9, an HL line: with IB on at SL the pit is a "coated pit") */
   const xItem = ([key, html, spots, o]) => { const { w, ...opt } = o || {}; return cName(Object.assign({ key, free: true, aside: true, html: `<span class="nm__t">${html}</span>`, spots }, opt), Object.assign({}, EXW[key], w)); };
   const xKeep = () => [...HUD(), ...document.querySelectorAll('#stage .rtag')];

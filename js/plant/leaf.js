@@ -37,13 +37,13 @@
    thylakoid, on which names stand on the picture: named).
    ============================================================ */
 import * as THREE from '../vendor/three/build/three.module.min.js?v=0.185.1';
-import { magicStandard, sparkles, setLook, PAL } from '../world/magic.js?v=202611300605';
-import { token, riboPart } from '../game/actors.js?v=202611300605';
-import { bilayer } from '../ib/membrane.js?v=202611300605';
-import { glow, smooth, disposeGroup, halo } from '../ib/stage.js?v=202611300605';
-import { makeFilms } from './films.js?v=202611300605';
-import { makeBath, PLAS } from './bath.js?v=202611300605';
-import { makeMem, BOX as MBOX, CHAN } from './memflow.js?v=202611300605';
+import { magicStandard, sparkles, setLook, PAL } from '../world/magic.js?v=202611302050';
+import { token, riboPart } from '../game/actors.js?v=202611302050';
+import { bilayer } from '../ib/membrane.js?v=202611302050';
+import { glow, smooth, disposeGroup, halo } from '../ib/stage.js?v=202611302050';
+import { makeFilms } from './films.js?v=202611302050';
+import { makeBath, PLAS } from './bath.js?v=202611302050';
+import { makeMem, BOX as MBOX, CHAN } from './memflow.js?v=202611302050';
 
 /* every size in nm */
 export const S = {

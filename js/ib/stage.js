@@ -61,6 +61,12 @@ export function makeStage(wrap, { onFrame, render, calm = false, onPart = false 
   const ovBar = document.createElement('div'); ovBar.className = 'ibv__bar ibv__bar--ov'; ovBar.innerHTML = '<i></i><b></b>';
   let ov = null, ovH = 0, ovD = 1;
   let W = 1, H = 1;
+  /* a view may ask for a longer lens (`lens`: 2 is twice as long): the camera stands that many times further back and sees
+     that much narrower, so the picture has the same size at the point looked at, and what is nearer or further is less
+     enlarged or reduced (30 Nov 2026, the science read of "noradrenaline and its receptor": in a close shot a protein
+     4 nm nearer than the point looked at measured a third too large against the scale bar). 1 without it. */
+  let fov0 = 34, lensNow = 1;
+  const lensFov = () => 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fov0 / 2)) / lensNow) * 180 / Math.PI;
   const size = () => {
     W = Math.max(50, wrap.clientWidth); H = Math.max(120, wrap.clientHeight);
     renderer.setSize(W, H);
@@ -68,8 +74,8 @@ export function makeStage(wrap, { onFrame, render, calm = false, onPart = false 
     ovH = ov ? Math.round(Math.max(nar ? 110 : 150, Math.min(nar ? 170 : (ov.max || 280), H * ((nar ? ov.fracN : ov.frac) || (nar ? 0.3 : 0.34))))) : 0;
     const h = H - ovH; cam.aspect = W / h;
     /* a narrow picture (a phone) sees as much across as a wide one */
-    cam.fov = W / h < 1.3 ? 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(17)) * 1.3 / (W / h)) * 180 / Math.PI : 34;
-    cam.updateProjectionMatrix();
+    fov0 = W / h < 1.3 ? 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(17)) * 1.3 / (W / h)) * 180 / Math.PI : 34;
+    cam.fov = lensFov(); cam.updateProjectionMatrix();
     wrap.style.setProperty('--ovh', ovH + 'px'); ovRoot.style.height = ovH + 'px'; ovRoot.hidden = !ov;
     if (ov) fitOv();
   };
@@ -88,14 +94,18 @@ export function makeStage(wrap, { onFrame, render, calm = false, onPart = false 
   const view = { at: V(), dist: 10, dir: V(0, 0, 1), up: V(0, 1, 0) };
   function setView(v) {
     view.at.copy(v.at); view.dist = v.dist; view.dir.copy(v.dir).normalize(); view.up.copy(v.up).normalize();
-    cam.position.copy(view.at).addScaledVector(view.dir, view.dist); cam.up.copy(view.up); cam.lookAt(view.at);
-    cam.near = Math.max(0.002, view.dist / 60); cam.far = Math.max(60, view.dist * 60); cam.updateProjectionMatrix();
-    scene.fog.density = 0.55 / (view.dist * 6);
+    /* (`view.dist` stays the view's own number: how large the picture is. The camera itself stands `lens` times as far) */
+    const lens = v.lens || 1, far = view.dist * lens;
+    if (lens !== lensNow) { lensNow = lens; cam.fov = lensFov(); }
+    cam.position.copy(view.at).addScaledVector(view.dir, far); cam.up.copy(view.up); cam.lookAt(view.at);
+    cam.near = Math.max(0.002, far / 60); cam.far = Math.max(60, far * 60); cam.updateProjectionMatrix();
+    scene.fog.density = 0.55 / (far * 6);
   }
   /* between two views: the distance changes by the same factor each moment (a zoom feels even), the point looked at with it */
   function between(A, B, k) {
     const d = A.dist * Math.pow(B.dist / A.dist, k), g = Math.abs(A.dist - B.dist) > 1e-9 ? (A.dist - d) / (A.dist - B.dist) : k;
-    return { at: A.at.clone().lerp(B.at, g), dist: d, dir: A.dir.clone().lerp(B.dir, smooth(0, 0.85, k)).normalize(), up: A.up.clone().lerp(B.up, smooth(0.1, 0.85, k)).normalize() };
+    const la = A.lens || 1, lb = B.lens || 1;
+    return { at: A.at.clone().lerp(B.at, g), dist: d, lens: la * Math.pow(lb / la, g), dir: A.dir.clone().lerp(B.dir, smooth(0, 0.85, k)).normalize(), up: A.up.clone().lerp(B.up, smooth(0.1, 0.85, k)).normalize() };
   }
   /* a view may say what it must hold (fit: { pts: [[|x| across, |y| up, z towards the camera], …] round the point looked
      at, min, side }): the distance at which every point lies in the close-up, with room round them for the names, at this
@@ -105,7 +115,7 @@ export function makeStage(wrap, { onFrame, render, calm = false, onPart = false 
   function fitView(v) {
     const f = v.fit, h = H - ovH, key = W + 'x' + h;
     if (f._k !== key) {
-      const nar = W < 560, t = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), a = W / h;
+      const nar = W < 560, t = Math.tan(THREE.MathUtils.degToRad(fov0 / 2)), a = W / h;      /* (the lens of 1: a view with `fit` asks for no other) */
       /* the margins the names stand in: beside the molecules on a wide screen, above and below them on a phone */
       const mx = nar ? 18 : Math.min(250, W * 0.2), my = nar ? 44 : 32;
       const kx = (W / 2) / (t * a * Math.max(20, W / 2 - mx)), ky = (h / 2) / (t * Math.max(20, h / 2 - my));
@@ -116,7 +126,7 @@ export function makeStage(wrap, { onFrame, render, calm = false, onPart = false 
     return f._roll ? { dist: f._d, up: f.side } : { dist: f._d };
   }
   /* the close-up lies below the overview's band (ovH: 0 without one) */
-  const pxPerNm = () => ((H - ovH) / 2) / (view.dist * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)));
+  const pxPerNm = () => ((H - ovH) / 2) / (view.dist * Math.tan(THREE.MathUtils.degToRad(fov0 / 2)));
   const pv = new THREE.Vector3();
   const project = p => { pv.copy(p).project(cam); return [(pv.x + 1) / 2 * W, ovH + (1 - pv.y) / 2 * (H - ovH), pv.z < 1 && pv.z > -1]; };
   const projectOv = p => { pv.copy(p).project(ocam); return [(pv.x + 1) / 2 * W, (1 - pv.y) / 2 * ovH, pv.z < 1 && pv.z > -1]; };
@@ -152,7 +162,9 @@ export function makeStage(wrap, { onFrame, render, calm = false, onPart = false 
        name is for must be plain */
     const crossesAtoms = (ln, p, own) => av.some(a => a.x > ln.l + 2 && a.x < ln.r - 2 && Math.abs(a.y - p[1]) < ar + 2 && Math.hypot(a.x - p[0], a.y - p[1]) > 4 && !(a.id === own && a.h && Math.hypot(a.x - p[0], a.y - p[1]) < 16));
     for (const k of keys) {
-      const D = L[k], el = D.el, on = rest && !!want[k] && !(narrow && want[k] > 1);
+      /* (`always`: a name of what does not move, as the two sides of a membrane, stays on show while a step plays: 30 Nov
+         2026, the second science read of "noradrenaline and its receptor") */
+      const D = L[k], el = D.el, on = (rest || D.always) && !!want[k] && !(narrow && want[k] > 1);
       let at = null; const why = { pts: 0, edge: 0, name: 0, num: 0, atom: 0 };
       if (on) {
         /* (its words alone: once placed, its line has a length too, and a name measured again came out longer by it) */
@@ -183,11 +195,16 @@ export function makeStage(wrap, { onFrame, render, calm = false, onPart = false 
       /* (`onPart`, "From glucose to ATP", 19 Nov 2026: at ANY width, so that a small laptop or a tablet loses no main name either:
          at 1024 × 768 ten main names had no place) */
       if (on && !at && (narrow || onPart) && want[k] === 1) {
-        const pts2 = (D.pts() || []).map(project).filter(p => p[2] && p[0] > 8 && p[0] < W - 8 && p[1] > ovH + 14 && p[1] < H - 14);
+        /* (`ptsOn`: a name may give the points it stands above when it has no room beside its part: the top of its part) */
+        const pts2 = ((D.ptsOn || D.pts)() || []).map(project).filter(p => p[2] && p[0] > 8 && p[0] < W - 8 && p[1] > ovH + 14 && p[1] < H - 14);
         /* just above the point, else just below it (a part near the top of the picture, under an overview's band) */
         /* (a little further from the point when its carbon's number is in the way) */
-        search2: for (const off of [4, 14, 24]) for (const p of pts2) for (const below of [false, true]) {
-          const l = Math.max(6, Math.min(W - 6 - D.w, p[0] - D.w / 2)), box = below ? { l, r: l + D.w, t: p[1] + off, b: p[1] + D.h + off } : { l, r: l + D.w, t: p[1] - D.h - off, b: p[1] - off };
+        /* (`tick`: such a name has a short line down, or up, to its point, so it stands a little further from it: the same
+           read, a phone: two names one above the other over two proteins could be read the wrong way round) */
+        search2: for (const off of (D.tick ? [10, 18, 28, 40] : [4, 14, 24])) for (const p of pts2) for (const below of [false, true]) {
+          /* (`lean`, -1 to 1: such a name may stand more to the left or to the right of its point, away from the part beside it) */
+          const lean = typeof D.lean === 'function' ? D.lean() : D.lean || 0;
+          const l = Math.max(6, Math.min(W - 6 - D.w, p[0] - D.w / 2 + lean * (D.w / 2 - 16))), box = below ? { l, r: l + D.w, t: p[1] + off, b: p[1] + D.h + off } : { l, r: l + D.w, t: p[1] - D.h - off, b: p[1] - off };
           if (box.t < ovH + 4 || box.b > H - 4) continue;
           if (placed.some(o => box.l < o.r + 4 && box.r > o.l - 4 && box.t < o.b + 3 && box.b > o.t - 3)) continue;
           if (covers(box, D.mid)) continue;
@@ -202,7 +219,10 @@ export function makeStage(wrap, { onFrame, render, calm = false, onPart = false 
       if (!at) continue;
       if (at.sd === 'on') placed.push(at.box);
       else placed.push(at.box, at.sd === 'l' ? { l: at.box.r, r: at.p[0], t: at.p[1] - 1, b: at.p[1] + 1 } : { l: at.p[0], r: at.box.l, t: at.p[1] - 1, b: at.p[1] + 1 });
-      el.classList.toggle('ibv__lab--r', at.sd === 'r'); el.classList.toggle('ibv__lab--on', at.sd === 'on'); el.lastElementChild.style.width = at.gap + 'px';
+      el.classList.toggle('ibv__lab--r', at.sd === 'r'); el.classList.toggle('ibv__lab--on', at.sd === 'on');
+      const ln = el.lastElementChild;
+      if (at.sd === 'on' && D.tick) { const up = at.box.b <= at.p[1]; ln.style.cssText = `position:absolute;width:2px;left:${(at.p[0] - at.box.l - 1).toFixed(1)}px;height:${Math.max(0, up ? at.p[1] - at.box.b : at.box.t - at.p[1]).toFixed(1)}px;${up ? 'top:100%' : 'bottom:100%'}`; }
+      else { if (ln.style.position) ln.style.cssText = ''; ln.style.width = at.gap + 'px'; }
       const X = at.sd === 'l' || at.sd === 'on' ? at.box.l : at.p[0], Y = at.sd === 'on' ? (at.box.t + at.box.b) / 2 : at.p[1];
       el.style.transform = `translate(${X.toFixed(1)}px, ${Y.toFixed(1)}px) translate(0, -50%)`;
     }
