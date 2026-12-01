@@ -15,10 +15,10 @@
    so the words say only "less than 1 millimetre". The tiny folds of the cells' own membrane (microvilli) are not drawn.
    ============================================================ */
 import * as THREE from '../vendor/three/build/three.module.min.js?v=0.185.1';
-import { magicStandard, PAL } from '../world/magic.js?v=202611302050';
-import { token, riboPart, AMY_S } from '../game/actors.js?v=202611302050';
-import { bilayer } from '../ib/membrane.js?v=202611302050';
-import { glow, smooth, disposeGroup } from '../ib/stage.js?v=202611302050';
+import { magicStandard, PAL } from '../world/magic.js?v=202612011753';
+import { token, riboPart, AMY_S } from '../game/actors.js?v=202612011753';
+import { bilayer } from '../ib/membrane.js?v=202612011753';
+import { glow, smooth, disposeGroup } from '../ib/stage.js?v=202612011753';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const S = { glucose: 0.9, amylase: 8.3, maltase: 9, link: 0.5, villus: 600000, villusW: 130000, capillary: 8500, cellH: 25000, cellW: 8000,
@@ -403,7 +403,7 @@ export async function build(stage) {
   ];
   const W = p => p.clone();
   const labels = {
-    starch: { html: 'part of a starch molecule', htmlN: 'starch', side: 'l', pts: () => ring.slice(1, 9).map(r => W(r.position)) },
+    starch: { html: 'part of a starch molecule', htmlT: 'part of a<br>starch molecule', htmlN: 'starch', side: 'l', pts: () => ring.slice(1, 9).map(r => W(r.position)) },
     /* (its name's line ends on its surface: its point furthest along its length, and one nearer the viewer; before 12 Nov
        2026 two fixed points beside its middle, which the measured shape, longer and turned, no longer has there) */
     amylase: { html: 'amylase: about <b>8 nm</b> long', htmlN: 'amylase: <b>8 nm</b>', side: 'r', pts: () => amyTips.map(p => p.clone().applyEuler(amylase.rotation).add(amyAt)) },
@@ -433,9 +433,9 @@ export async function build(stage) {
     lumen2: { html: 'inside the small intestine', side: 'r', pts: () => [V(XS + 5200, 9000, 0), V(XS + 5800, 11000, 0), V(XS + 4600, 7000, 0)] },
     /* the whole villus */
     villus: { html: 'a villus', side: 'l', pts: () => [0.2, 0.26, 0.14].map(k => V(AX - RW, TOP - H * k, 0)) },
-    wallv: { html: 'the wall of the villus: one layer of cells', htmlN: 'one layer of cells', nm: 'epi', side: 'r', pts: () => [0.5, 0.56, 0.44].map(k => V(AX + RW - CH / 2, TOP - H * k, 0)) },
+    wallv: { html: 'the wall of the villus: one layer of cells', htmlT: 'the wall of the villus:<br>one layer of cells', htmlN: 'one layer of cells', nm: 'epi', side: 'r', pts: () => [0.5, 0.56, 0.44].map(k => V(AX + RW - CH / 2, TOP - H * k, 0)) },
     cap: { html: 'blood capillaries', side: 'l', pts: () => [0.4, 0.46, 0.34].map(k => side(TH[0], TOP - H * k).add(V(-capR, 0, 0))) },
-    lact: { html: 'lacteal: digested fats enter here <i class="plv-x">IGCSE</i>', htmlN: 'lacteal <i class="plv-x">IGCSE</i>', nm: 'lacteal', side: 'l', pts: () => [0.62, 0.68, 0.56].map(k => V(AX - lacR * 0.5, TOP - H * k, -900)) },
+    lact: { html: 'lacteal: digested fats enter here <i class="plv-x">IGCSE</i>', htmlT: 'lacteal: digested fats<br>enter here <i class="plv-x">IGCSE</i>', htmlN: 'lacteal <i class="plv-x">IGCSE</i>', nm: 'lacteal', side: 'l', pts: () => [0.62, 0.68, 0.56].map(k => V(AX - lacR * 0.5, TOP - H * k, -900)) },
     art: { html: 'blood arrives', side: 'l', pts: () => [0.4, 0.5, 0.6].map(u => arteriole.userData.curve.getPoint(u * 0.3).add(V(-S.arteriole / 2, 0, 0))) },
     ven: { html: 'blood leaves, with the glucose', htmlN: 'blood leaves', side: 'r', pts: () => [0.72, 0.8, 0.64].map(u => venule.userData.curve.getPoint(u).add(V(S.venule / 2, 0, 0))) },
     food: { html: 'inside the small intestine: digested food', htmlN: 'digested food', side: 'r', pts: () => [V(AX + RW * 1.5, TOP + 40000, 0), V(AX + RW * 1.8, TOP + 60000, 0), V(AX + RW * 1.3, TOP + 80000, 0)] },

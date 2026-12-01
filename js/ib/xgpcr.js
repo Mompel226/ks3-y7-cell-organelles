@@ -35,11 +35,11 @@
    rod (the receptor's helices 5 and 6) or a pale shape (the G protein's helical part) stays where it was before.
    ============================================================ */
 import * as THREE from '../vendor/three/build/three.module.min.js?v=0.185.1';
-import { ballStick, gather, Reaction } from './mol.js?v=202611302050';
-import { MOL } from './mol-data.js?v=202611302050';
-import { loadProts, protein, protMat, surfacePoints } from './prot.js?v=202611302050';
-import { bilayer, MEM } from './membrane.js?v=202611302050';
-import { disposeGroup, glow, smooth } from './stage.js?v=202611302050';
+import { ballStick, gather, Reaction } from './mol.js?v=202612011753';
+import { MOL } from './mol-data.js?v=202612011753';
+import { loadProts, protein, protMat, surfacePoints } from './prot.js?v=202612011753';
+import { bilayer, MEM } from './membrane.js?v=202612011753';
+import { disposeGroup, glow, smooth } from './stage.js?v=202612011753';
 
 const PROTS = ['b1ar', 'gs', 'ac9'];
 export const prefetch = () => loadProts(PROTS);

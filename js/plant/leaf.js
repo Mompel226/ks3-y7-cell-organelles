@@ -37,13 +37,13 @@
    thylakoid, on which names stand on the picture: named).
    ============================================================ */
 import * as THREE from '../vendor/three/build/three.module.min.js?v=0.185.1';
-import { magicStandard, sparkles, setLook, PAL } from '../world/magic.js?v=202611302050';
-import { token, riboPart } from '../game/actors.js?v=202611302050';
-import { bilayer } from '../ib/membrane.js?v=202611302050';
-import { glow, smooth, disposeGroup, halo } from '../ib/stage.js?v=202611302050';
-import { makeFilms } from './films.js?v=202611302050';
-import { makeBath, PLAS } from './bath.js?v=202611302050';
-import { makeMem, BOX as MBOX, CHAN } from './memflow.js?v=202611302050';
+import { magicStandard, sparkles, setLook, PAL } from '../world/magic.js?v=202612011753';
+import { token, riboPart } from '../game/actors.js?v=202612011753';
+import { bilayer } from '../ib/membrane.js?v=202612011753';
+import { glow, smooth, disposeGroup, halo } from '../ib/stage.js?v=202612011753';
+import { makeFilms } from './films.js?v=202612011753';
+import { makeBath, PLAS } from './bath.js?v=202612011753';
+import { makeMem, BOX as MBOX, CHAN } from './memflow.js?v=202612011753';
 
 /* every size in nm */
 export const S = {
@@ -652,7 +652,7 @@ export async function build(stage, kit) {
   const C_NARROW = stage.W < 560;
   /* (22 Nov 2026) a small laptop's picture (under 960 px wide or under 720 px high, no phone: view.js midPic): its near views
      are fitted a little tighter, and a name's card stands beside the picture, so the fibre's atoms need no room above them */
-  const C_MID = stage.W >= 560 && (stage.W < 960 || stage.H < 720), C_SHORT = stage.W >= 560 && stage.H < 720;
+  const C_MID = stage.W >= 560 && (stage.W < 960 || stage.H < 720), C_SHORT = stage.W >= 560 && stage.H < 720, C_TAB = !!kit.tab /* (a tablet's picture: view.js tabPic) */;
   const CF_I = (() => { let best = 0, bz = -1e9; fibres.forEach((f, i) => { const ax = V(0, 1, 0).applyQuaternion(f.q), c = V(0, 0, 30).applyQuaternion(f.q).add(f.p);
     if (Math.abs(ax.z) > 0.1 || Math.abs(c.y) > 170 || c.z > -6 || c.x > S.wall / 2 - 70 || c.x < -S.wall / 2 + 30) return; if (c.z > bz) { bz = c.z; best = i; } }); return best; })();
   const csite = new THREE.Group(); csite.name = 'cellulose'; csite.visible = false; ws.add(csite);
@@ -802,7 +802,7 @@ export async function build(stage, kit) {
   const aBar = (a, b, mat) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, a.distanceTo(b), 6), mat); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize()); m.renderOrder = 9; m.visible = false; asite.add(m); return m; };
   const A_YB = (A_BOTK - A_K0) * C_STEP - C_STEP / 2, A_YT = (A_TOPK - A_K0) * C_STEP + C_STEP / 2;      /* the oxygen atoms at the piece's two ends */
   /* (a laptop: the name stands high above the piece, so that its card, beside it, ends above the highest atoms; a phone's card is under the picture) */
-  const A_HIGH = A_YT + (C_NARROW || C_MID ? 0.28 /* (just above the chain's end: on a 375 × 812 phone the atoms were 10 px across; on a small laptop a carbon atom was 16 px, and its card stands beside the picture) */ : 0.83), A_YC = (A_YB - 0.1 + A_HIGH + 0.08) / 2, A_XC = C_NARROW ? 0 : 0.2 /* (a laptop: the piece a little to the left: the note stands on its right) */, A_TOPB = aHb[aHb.length - 1], A_SG = A_TOPB.from ? -1 : 1;
+  const A_HIGH = A_YT + (C_NARROW || C_MID ? 0.28 /* (just above the chain's end: on a 375 × 812 phone the atoms were 10 px across; on a small laptop a carbon atom was 16 px, and its card stands beside the picture) */ : 0.83), A_YC = (A_YB - 0.1 + A_HIGH + 0.08) / 2, A_XC = C_NARROW ? 0 : C_TAB ? 0.32 /* (a tablet's picture: further left still, for the note's five lines) */ : 0.2 /* (a laptop: the piece a little to the left: the note stands on its right) */, A_TOPB = aHb[aHb.length - 1], A_SG = A_TOPB.from ? -1 : 1;
   const A_HEAD = V(A_TOPB.first.x - 0.22 * A_SG, A_HIGH, 0.06), aLeadB = aBar(A_TOPB.first.clone().add(V(0, 0.024, 0.06)), A_HEAD, gNoteMat);
   const aDelta = [aGlyph('δ+', '#eaf6ff', C_NARROW ? 0.1 : 0.085, A_TOPB.h.clone().add(V(-0.012 * A_SG, -0.078, 0.06))), aGlyph('δ−', '#eaf6ff', C_NARROW ? 0.1 : 0.085, A_TOPB.o.clone().add(V(-0.036 * A_SG, 0.092, 0.06)))];
   const A_GRP = aPos(1, A_TOPK, 'C6');
@@ -881,8 +881,13 @@ export async function build(stage, kit) {
       if (spo.some(q => q !== o && q.p.distanceTo(c) < q.e * 1.02)) continue;
       spoChl.push({ p: c, q: new THREE.Quaternion().setFromUnitVectors(V(1, 0, 0), n), s: chlScale }); }
     { const u = R() * 2 - 1, a = R() * 6.283, w = Math.sqrt(1 - u * u); nbNuc.push({ p: o.p.clone().add(V(w * Math.cos(a), u, w * Math.sin(a)).multiplyScalar(o.r * 0.5)), q: null, s: V(S.nucleus / 2, S.nucleus / 2, S.nucleus / 2) }); } });
+  /* a spongy cell's drawn shape: how far its surface is from its centre in each direction, as a share of its size
+     (0.53 to 1.27). The blob that is drawn, the cut faces and the place of the air space's name all use this one
+     formula. inCell: is the point p inside the cell o (qi: the cell's turn, inverted)? */
+  const BLOBK = (x, y, z) => 0.9 + 0.3 * Math.sin(x * 2.6 + y * 1.9 + 0.7) * Math.sin(z * 2.9 - x * 1.5) + 0.07 * Math.sin(y * 5 + z * 4);
+  const ICV = V(), inCell = (o, p, qi) => { const l = ICV.copy(p).sub(o.p).applyQuaternion(qi); l.set(l.x / o.s.x, l.y / o.s.y, l.z / o.s.z); const n = l.length(); return n < 1e-9 || n < BLOBK(l.x / n, l.y / n, l.z / n); };
   const blob = new THREE.IcosahedronGeometry(1, 3);
-  { const P = blob.attributes.position, v = V(); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).normalize(); const k = 0.9 + 0.3 * Math.sin(v.x * 2.6 + v.y * 1.9 + 0.7) * Math.sin(v.z * 2.9 - v.x * 1.5) + 0.07 * Math.sin(v.y * 5 + v.z * 4);      /* a spongy cell is lobed: its arms touch the next cells, and air lies between */ P.setXYZ(i, v.x * k, v.y * k, v.z * k); } blob.computeVertexNormals(); }
+  { const P = blob.attributes.position, v = V(); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).normalize(); const k = BLOBK(v.x, v.y, v.z);      /* a spongy cell is lobed: its arms touch the next cells, and air lies between */ P.setXYZ(i, v.x * k, v.y * k, v.z * k); } blob.computeVertexNormals(); }
   const spoMat = fadeable(magicStandard({ color: 0xa9d47c, transparent: true, opacity: 0.52, depthWrite: false, roughness: 0.6 }, { rim: 0xf0ffc8, rimK: 0.9 })); extra.push(spoMat);
   const spoWalls = many(blob, spoMat, spo); spoWalls.renderOrder = 2; leaf.add(spoWalls);
   const spoChls = many(lensGeo(10, 7), nbChl, spoChl); leaf.add(spoChls);
@@ -1000,7 +1005,8 @@ export async function build(stage, kit) {
   /* (where the solution's name may end, on the cell's right: on a phone nearer the cell, so that the name, on two lines there,
      has room before the picture's edge: with no room it went to the other side and lay across the cell) */
   /* (a small laptop's picture too: at 1280 px "a concentrated solution" had no room before the picture's right edge) */
-  const solPts = () => (stage.W < 560 || C_MID ? [[1.85, 26000], [1.85, 12000], [1.85, -22000], [1.85, -30000], [1.85, 2000], [1.85, 31000]] : [[2.4, 26000], [2.4, 12000], [2.8, -22000], [2.4, -30000], [2.6, 2000]]).map(([k, y]) => V(R0 * k, y, 0));
+  /* (a tablet's picture: nearer still, 1.35 radii, with the name on two lines) */
+  const solPts = () => (C_TAB ? [[1.35, 26000], [1.35, 12000], [1.35, -22000], [1.35, -30000], [1.35, 2000], [1.35, 31000]] : stage.W < 560 || C_MID ? [[1.85, 26000], [1.85, 12000], [1.85, -22000], [1.85, -30000], [1.85, 2000], [1.85, 31000]] : [[2.4, 26000], [2.4, 12000], [2.8, -22000], [2.4, -30000], [2.6, 2000]]).map(([k, y]) => V(R0 * k, y, 0));
   /* the space between the wall and the membrane of the plasmolysed cell, on the cut face: in the solution's own blue (it IS
      the solution: without it the wall's inner side showed there, pale, and read as a very thick wall). Its hole is the
      membrane's outline when the cell is fully plasmolysed; it keeps the wall's size, as the wall does */
@@ -1186,11 +1192,16 @@ export async function build(stage, kit) {
   /* 11 one thylakoid, from near (17 Nov 2026): where the name "thylakoid" looks: the last flat sac of the stack that the
      next step goes to, near enough for its two membranes and the fluid between them to be seen (a sac is 14 nm thick).
      The camera stands a little to the viewer's right, so that the sac shows its round face behind its cut edge */
-  views.push({ at: worldOf(hc, T_AT.clone().add(V(30, 0, 0))), dist: 1000, dir: D(0.36, 0.1, 1), up: UP, fit: C_MID ? { pts: [[182, 218, 60]], min: 640 } /* (the fluid inside the thylakoid stays 5 px wide: 4.6 nm at 1.09 px a nm or more) */ : { pts: [[235, 265, 60]], min: 880 }, fitN: { pts: [[150, 150, 60]], min: 560 } });
+  views.push({ at: worldOf(hc, T_AT.clone().add(V(30, 0, 0))), dist: 1000, dir: D(0.36, 0.1, 1), up: UP, fit: C_MID ? { pts: [[Math.min(182, 182 * stage.W / 728), 218, 60]], min: 640 } /* (the fluid inside the thylakoid stays 5 px wide: 4.6 nm at 1.09 px a nm or more; a tablet's picture, under 728 px wide: narrower, so as near) */ : { pts: [[235, 265, 60]], min: 880 }, fitN: { pts: [[150, 150, 60]], min: 560 } });
   /* 12 the molecules, for the starch step (18 Nov 2026): the same view as 4 on a laptop; on a phone the picture is
      short, and the chain with the water that comes away under it (IB) lay at its foot, behind the scale bar and the
      zoom buttons: there the camera looks a little lower */
-  views.push(Object.assign({}, views[4], { at: worldOf(site, V(-2.0, stage.W < 560 ? -2.6 : 0.2, 0)) }));
+  /* (a tablet's picture: the view holds 7 nm each side, not 8.8, and looks 2.75 nm further left. At 8.8 nm the chain was
+     drawn at 20 px a nanometre, two thirds of a laptop's, and stood near the picture's left edge: IB's "a glycosidic
+     bond" had no room on its left, and its line ran into the chain's first ring; it was left out. A long lens, 1.25:
+     the camera stays where a laptop's is; 8 nm nearer, something that lies before the site filled the
+     picture's ground, olive) */
+  views.push(Object.assign({}, views[4], { at: worldOf(site, V(C_TAB ? -4.75 : -2.0, stage.W < 560 ? -2.6 : 0.2, 0)) }, C_TAB ? { fit: { pts: [[7.0, 6.4, 3]], min: 23 }, lens: 1.25 } : {}));
   /* 13 the grain's surface at night, from near (18 Nov 2026): where the IB name of the grain looks; a little
      nearer than view 4: there is less to show, and the water molecules are small */
   views.push({ zoom: 4, at: worldOf(hsite, stage.W < 560 ? V(2.0, -0.3, 0) : V(2.7, -0.3, 0)), dist: 16, dir: D(0.02, 0.02, 1), up: UP, fit: { pts: [[6.3, 4.1, 3]], min: 12 }, fitN: { pts: [[9.0, 4.1, 3]], min: 12 } });   /* (a phone: a little wider, so that each name has room beside its part) */
@@ -1199,7 +1210,10 @@ export async function build(stage, kit) {
      takes about a third of the picture's width, and its names stand on both sides */
   /* (a phone: a little farther, and the fibre a little to the left: three names stand on its right, each at its own
      level, and the fibre's own name on its left, under the small map) */
-  views.push({ zoom: 4, at: stage.W < 560 ? worldOf(csite, V(stage.W < 385 ? 1.1 : 0.47, 0, 0)) : CSITEW.clone(), dist: 15, dir: D(0.02, 0.02, 1), up: UP, fit: { pts: [[2.4, 3.0, 2]], min: 10 }, fitN: { pts: [[1.9, 3.22, 2]], min: 8 } });
+  /* (a tablet's picture: the fibre 0.12 nm to the left and a tenth further away, and each name on more lines, htmlT: on
+     one or two lines the names on the right had no room before the picture's edge, went to the left and stood on
+     the fibre) */
+  views.push({ zoom: 4, at: stage.W < 560 ? worldOf(csite, V(stage.W < 385 ? 1.1 : 0.47, 0, 0)) : C_TAB ? worldOf(csite, V(0.12, 0, 0)) : CSITEW.clone(), dist: 15, dir: D(0.02, 0.02, 1), up: UP, fit: { pts: [[C_TAB ? 2.65 : 2.4, 3.0, 2]], min: 10 }, fitN: { pts: [[1.9, 3.22, 2]], min: 8 } });
 
   /* 15 two glucose and their atoms (18 Nov 2026): where "a glycosidic bond" looks; about 2.3 nm across */
   views.push({ zoom: 3, at: worldOf(gmol, V(0, -0.03, 0)), dist: 4, dir: D(0.02, 0.02, 1), up: UP, fit: { pts: [[0.58, 0.54, 0.3]], min: 2.0 }, fitN: { pts: [[0.6, 0.62, 0.3]], min: 1.8 } });
@@ -1212,7 +1226,8 @@ export async function build(stage, kit) {
      stands in the picture's lower three fifths */
   const SOLCAM = views.length, SOLN = stage.W < 560;
   views.push(SOLN ? { zoom: 20, at: V(14000, 27300, -1500), dist: 240000, dir: D(-0.08, 0.05, 1), up: UP, fit: { pts: [[R0 + 1500, 62300, 2000]], min: 110000 } }
-    : { zoom: 20, at: V(-6000, 0, -1500), dist: 150000, dir: D(-0.08, 0.05, 1), up: UP, fit: { pts: [[R0 + 1500, HL + 2500, 2000]], min: 110000 } });
+    /* (a tablet's picture: the caption is narrower there, css/plant.css, and the cell stands a little further right, clear of it) */
+    : { zoom: 20, at: V(C_TAB ? -7700 : -6000, 0, -1500), dist: 150000, dir: D(-0.08, 0.05, 1), up: UP, fit: { pts: [[R0 + 1500, HL + 2500, 2000]], min: 110000 } });
   /* 18 the osmosis scene's own view (28 Nov 2026): as 9, at the channel protein for water */
   memSc.views.osmosis = views.length;
   views.push(Object.assign({}, views[9], { at: worldOf(ws, V(MEMX, MEM_AT.osmosis, 0.7)) }));
@@ -1228,23 +1243,61 @@ export async function build(stage, kit) {
   const rimPts = (sd, ys) => ys.map(y => W(sd * (R0 - S.wall / 2), y, cut.constant < 100 ? 0 : R0));
   const chlPts = () => spots.filter(c => Math.sin(c.th) < -0.55).slice(0, 9).map(c => onWall(c).add(V(0, 0, S.chlThick / 2 + 20)));
   /* where an air space is, for its IGCSE name: a gap that the first view shows as a gap. For each point of the spongy
-     layer near the front, the line of sight through it (the first view's direction) must pass clear of every spongy
-     cell, of the vein and of the two skins: then the dark background shows there, between the cells. The clearest
-     few, well apart (worked out once); if the piece had none, the space above the tiny hole */
-  const AIR = (() => { const u = D(0.34, 0.2, 1), q = V();
-    const off = (c, p) => q.copy(c).sub(p).cross(u).length();      /* how far a centre is from the line of sight through p */
-    /* inside the piece (not at its open sides); first with the whole line of sight clear, else clear of the cells near the front */
-    const find = front => { const cand = [];
-      /* (from 30 µm above the lower epidermis: lower, the line of sight goes on to the epidermis, and the name seemed to
-         point at it: Daniel, 16 Nov 2026, "you don't know actually what this is pointing at") */
-      for (let x = -3.0 * PX; x <= 3.0 * PX; x += 2000) for (let y = y0 + 30000; y <= y1 - 8000; y += 2000) {
-        const p = V(x, y, 6000); let d = 1e9; for (const o of spo) if (!front || o.p.z > -22000) d = Math.min(d, off(o.p, p) - o.r * 1.22);
-        d = Math.min(d, off(V(VEIN.x, VEIN.y, p.z), p) - VEIN.r - 3000); if (d > 1500) cand.push([d, p]); }
-      cand.sort((a, b) => b[0] - a[0]); const out = [];
-      for (const c of cand) { if (out.length >= 5) break; if (out.every(o => o.distanceTo(c[1]) > 14000)) out.push(c[1]); }
-      return out; };
-    const a = find(false).concat(find(true));
-    return a.length ? a : [CAVE.clone().add(V(0, -6000, 0))]; })();
+     layer near the front, the line of sight through it must meet no spongy cell and pass clear of the vein and of the
+     two skins: then the dark background shows there, between the cells. The widest few, well apart; if the piece had
+     none, the space above the tiny hole */
+  /* (1 Dec 2026) The line of sight is the camera's own: from where the first view's camera stands, at this picture's
+     size, to the point. Taken as the view's one direction for every point, it was a few micrometres out at the sides of
+     the piece, as much as a gap is wide: the name ended beside its gap, on pale tissue (the fresh science read of an
+     iPad's picture; a laptop's used the same point) */
+  const airEye = () => { const v = views[0], f = stage.W < 560 && v.fitN ? { fit: v.fitN } : v; return v.at.clone().addScaledVector(v.dir.clone().normalize(), v.fit ? stage.fitView(f).dist : v.dist); };
+  /* (1 Dec 2026, the picture itself, enlarged) A spongy cell counted here as a ball 1.22 times its radius. It is drawn
+     lobed, each cell turned its own way, so the ball hid every real gap: no place was clear of all the cells, and the
+     name went to a gap among the cells near the front, where a cell behind shows: pale tissue, 10 px from a dark gap.
+     Each cell now counts with the shape it is drawn with (inCell), and the chloroplasts and nuclei of the layer count
+     too (in a dent of a lobed cell they show outside it; each as a ball, a little large) */
+  const AU = V(), AQ = V(), AX = V(), AP = V(), SPOB = spo.map(o => ({ o, qi: o.q.clone().invert(), b: Math.max(o.s.x, o.s.y, o.s.z) * 1.28 }));
+  const AIRBALL = spoChl.map(h => [h.p, S.chl / 2 + 200]).concat(nbNuc.filter(h => h.p.y < y1 && h.p.y > y0).map(h => [h.p, Math.max(h.s.x, h.s.y, h.s.z) + 200]));
+  /* does the line of sight from `eye` through p meet something that is drawn: the vein (3 µm round it), the lower skin
+     (behind the point the line must leave the piece through its back 10 µm or more above the lower skin: nearer, the
+     skin's upper face shows just under the point, and the name seems to point at the skin), a chloroplast, a nucleus
+     or a spongy cell? */
+  const airMeets = (p, eye) => { const u = AU.copy(p).sub(eye).normalize();
+    /* (the vein lies along z: the distance between its axis and the line of sight) */
+    const n = AQ.set(0, 0, 1).cross(u), dv = n.lengthSq() > 1e-9 ? Math.abs((p.x - VEIN.x) * n.x + (p.y - VEIN.y) * n.y) / n.length() : Math.hypot(p.x - VEIN.x, p.y - VEIN.y);
+    if (dv < VEIN.r + 3000) return true;
+    if (p.y + (u.z < 0 ? (VEIN.z1 - p.z) / u.z : 0) * u.y < y0 + 10000) return true;
+    for (const [c, r] of AIRBALL) { AQ.copy(c).sub(p); const t = AQ.dot(u); if (AQ.lengthSq() - t * t < r * r) return true; }
+    /* (a cell: every 0.6 µm of the line, as far as the cell reaches) */
+    for (const { o, qi, b } of SPOB) { AQ.copy(o.p).sub(p); const t0 = AQ.dot(u), d2 = AQ.lengthSq() - t0 * t0; if (d2 >= b * b) continue;
+      const half = Math.sqrt(b * b - d2); for (let t = t0 - half; t <= t0 + half; t += 600) if (inCell(o, AX.copy(p).addScaledVector(u, t), qi)) return true; }
+    return false; };
+  /* how wide the gap at p is in the picture: the radius (in nm; by 0.75 µm, up to 6 µm) of the widest ring round p,
+     across the line of sight, on which and inside which every line of sight is clear; -1: something is drawn at p */
+  const airClear = (p, eye) => { if (airMeets(p, eye)) return -1;
+    const u = p.clone().sub(eye).normalize(), a = V(0, 1, 0).cross(u).normalize(), b = u.clone().cross(a); let r = 0;
+    for (let k = 1; k <= 8; k++) { for (let i = 0; i < 8; i++) { const w = i * Math.PI / 4; if (airMeets(AP.copy(p).addScaledVector(a, Math.cos(w) * k * 750).addScaledVector(b, Math.sin(w) * k * 750), eye)) return r; } r = k * 750; }
+    return r; };
+  /* (worked out for the picture's size, and again when that changes: a phone's picture grows and shrinks with its
+     sheet of steps, and the camera stands nearer or further with it) */
+  const airFind = () => { const eye = airEye(), cand = [];
+    /* inside the piece (not at its open sides) */
+    /* (from 30 µm above the lower epidermis: lower, the line of sight goes on to the epidermis, and the name seemed to
+       point at it: Daniel, 16 Nov 2026, "you don't know actually what this is pointing at") */
+    /* (a gap 3 µm or more across: narrower, it is under 3 px of a tablet's picture and cannot be seen as a gap) */
+    for (let x = -3.0 * PX; x <= 3.0 * PX; x += 1000) for (let y = y0 + 30000; y <= y1 - 8000; y += 1000) { const p = V(x, y, 6000), d = airClear(p, eye); if (d >= 1500) cand.push([d, p]); }
+    /* (the widest first; six places at most, 10 µm or more apart: with one place only, a phone's numbered pin had no
+       room among the other eleven and was left out) */
+    const out = []; for (const c of cand.sort((a, b) => b[0] - a[0])) { if (out.length >= 6) break; if (out.every(o => o.distanceTo(c[1]) > 10000)) out.push(c[1]); }
+    return out.length ? out : [CAVE.clone().add(V(0, -6000, 0))]; };
+  /* (the search takes a moment, so after the first time it waits until the picture's size has rested 0.3 s: the size
+     changes every frame while a phone's sheet of steps is dragged) */
+  let airKey = '', airNext = '', airT = 0, AIR = [];
+  const airNow = () => { const k = stage.W + 'x' + stage.H; if (k === airKey) return AIR;
+    const t = performance.now(); if (k !== airNext) { airNext = k; airT = t; }
+    if (!AIR.length || t - airT > 300) { airKey = k; AIR = airFind(); }
+    return AIR; };
+  airNow();
   const MEMV = [5.6, 4.4, 6.6, 3.2, 2, -4.6, -5.8, -3.4, 0.8, -1.4, 7.4, -6.8];
   const labels = {
     light: { html: 'light', side: 'r', pts: () => [3.0, 1.4, -0.2].map((k, i) => W(k * PX, HL + S.epiTop + 34000, -1.6 * PZ + ((i === 0 ? 4 : i === 1 ? 3 : 2) % 2) * 14000)) },
@@ -1255,8 +1308,8 @@ export async function build(stage, kit) {
     spongy: { html: 'cells with air spaces between them', htmlN: 'air spaces', side: 'l', pts: () => spo.filter(o => o.p.z > -12000 && o.p.x < -8000).slice(0, 5).map(o => o.p.clone().add(V(0, 0, o.r * 0.9))) },
     hole: { html: 'a tiny hole: air enters here', htmlN: 'a tiny hole', side: 'r', pts: () => [HOLE.clone().add(V(0, 0, 0)), HOLE.clone().add(V(0, 2500, 0))] },
     /* (21 Nov 2026: a phone has no room on the cell's left, and the name stood on the cell with its line across it: there the name stands on the right, its line ending on the cell's right edge; the salivary gland cell's name, three short lines, on its own right, clear of the palisade cell's foot) */
-    one: { html: 'one palisade cell: <b>72 µm</b> long', htmlN: 'palisade cell: <b>72 µm</b>', nm: 'palisadeat', side: stage.W < 560 ? 'r' : 'l', pts: () => [12000, 2000, 22000].map(y => W(stage.W < 560 ? R0 : -R0, y, 0)) },
-    sal: { html: 'your salivary gland cell: <b>16 µm</b>', htmlN: 'your salivary<br>gland cell:<br><b>16 µm</b>', side: 'r', pts: () => [worldOf(sal, V(S.salivary / 2 - 300, 1500, 0)), worldOf(sal, V(S.salivary / 2 - 900, 3400, 0))] },
+    one: { html: 'one palisade cell: <b>72 µm</b> long', htmlT: 'one palisade cell:<br><b>72 µm</b> long', htmlN: 'palisade cell: <b>72 µm</b>', nm: 'palisadeat', side: stage.W < 560 ? 'r' : 'l', pts: () => [12000, 2000, 22000].map(y => W(stage.W < 560 ? R0 : -R0, y, 0)) },
+    sal: { html: 'your salivary gland cell: <b>16 µm</b>', htmlT: 'your salivary<br>gland cell:<br><b>16 µm</b>' /* (a tablet's picture: on one line it had no room on the cell's right, went to the left and lay across the palisade cell's foot) */, htmlN: 'your salivary<br>gland cell:<br><b>16 µm</b>', side: 'r', pts: () => [worldOf(sal, V(S.salivary / 2 - 300, 1500, 0)), worldOf(sal, V(S.salivary / 2 - 900, 3400, 0))] },
     /* the IGCSE names of the piece of leaf (0610 6.2.2: twelve), shown while the panel's IGCSE switch is on (view.js "the course layers");
        pin: the name's number on a phone, the same as in the step's key (text.js XKEY.leaf) */
     /* (small parts first: a name is placed in this order, and a small part has few places for its line) */
@@ -1265,7 +1318,7 @@ export async function build(stage, kit) {
     xxylem: { html: 'xylem', pin: 6, cls: 'plv-xlab', side: 'l', pts: () => VEIN.xylem.slice().sort((a, b) => a[0] - b[0]).slice(0, 4).map(o => W(VEIN.x + o[0] - o[2] * 0.92, VEIN.y + o[1], VEIN.z0 - 200)) },
     xphloem: { html: 'phloem', pin: 7, cls: 'plv-xlab', side: 'l', pts: () => VEIN.phloem.slice().sort((a, b) => a[0] - b[0]).slice(0, 5).map(o => W(VEIN.x + o[0], VEIN.y + o[1], VEIN.z0 - 800)) },
     xbundle: { html: 'vascular bundle', pin: 5, cls: 'plv-xlab', side: 'l', pts: () => [2.15, 2.5, 2.85, 3.5].map(a => W(VEIN.x + (VEIN.r - 1500) * Math.cos(a), VEIN.y + (VEIN.r - 1500) * 0.96 * Math.sin(a), VEIN.z0 - 4000)) },
-    xair: { html: 'air space', pin: 9, cls: 'plv-xlab', side: 'r', through: true, pts: () => AIR },
+    xair: { html: 'air space', pin: 9, cls: 'plv-xlab', side: 'r', through: true, pts: () => airNow() },
     xcut: { html: 'cuticle', pin: 1, cls: 'plv-xlab', side: 'r', pts: () => [2.4, 3.3, 1.5].map(k => W(k * PX, HL + S.epiTop * 0.84 + 700, 7800)) },
     xupper: { html: 'upper epidermis', pin: 2, cls: 'plv-xlab', side: 'l', pts: () => [-3.4, -2.2, -1].map(k => W(k * PX, HL + S.epiTop * 0.5, 6000)) },
     xlower: { html: 'lower epidermis', pin: 10, cls: 'plv-xlab', side: 'l', pts: () => [-3.3, -2.3, -1.3].map(k => W(k * PX, y0 - 400, -1.6 * PZ)).concat([-3.3, -2.3].map(k => W(k * PX, y0 - S.epiLow * 0.5, 8000))) },
@@ -1286,16 +1339,16 @@ export async function build(stage, kit) {
     /* the vacuole step's film, the cell in a solution (22 Nov 2026; bath.js; text.js FILMS.sol, FILMS.solib): each name's
        line ends on its part as the part is NOW (the membrane leaves the wall; the wall keeps its place). The solution's
        names are each course's own word (0610: concentrated, dilute solution; the guide: hypertonic, hypotonic medium) */
-    sconc: { html: 'a concentrated solution', htmlN: 'a concentrated<br>solution', side: 'r', pts: () => solPts() },
-    sdil: { html: 'a dilute solution', htmlN: 'a dilute<br>solution', side: 'r', pts: () => solPts() },
-    shyper: { html: 'a hypertonic medium', htmlN: 'a hypertonic<br>medium', side: 'r', pts: () => solPts() },
-    shypo: { html: 'a hypotonic medium', htmlN: 'a hypotonic<br>medium', side: 'r', pts: () => solPts() },
+    sconc: { html: 'a concentrated solution', htmlT: 'a concentrated<br>solution', htmlN: 'a concentrated<br>solution', side: 'r', pts: () => solPts() },
+    sdil: { html: 'a dilute solution', htmlT: 'a dilute<br>solution', htmlN: 'a dilute<br>solution', side: 'r', pts: () => solPts() },
+    shyper: { html: 'a hypertonic medium', htmlT: 'a hypertonic<br>medium', htmlN: 'a hypertonic<br>medium', side: 'r', pts: () => solPts() },
+    shypo: { html: 'a hypotonic medium', htmlT: 'a hypotonic<br>medium', htmlN: 'a hypotonic<br>medium', side: 'r', pts: () => solPts() },
     /* (a phone: the cell stands at the picture's left, so the film's longer names stand on its right; the one word
        "water" has room on the left, and the right side then has room for the others: on a 375 px phone "turgor
        pressure" had none) */
     /* (the line of an arrow's name ends on the arrow's outer end, bath.js arrowAt: never along the arrow) */
-    swout: { html: 'water: net movement out of the cell', htmlN: 'water', side: 'l', pts: () => bath.arrowAt(solSc).filter(p => p.x < 0) },
-    swin: { html: 'water: net movement into the cell', htmlN: 'water', side: 'l', pts: () => bath.arrowAt(solSc).filter(p => p.x < 0) },
+    swout: { html: 'water: net movement out of the cell', htmlT: 'water: net movement<br>out of the cell', htmlN: 'water', side: 'l', pts: () => bath.arrowAt(solSc).filter(p => p.x < 0) },
+    swin: { html: 'water: net movement into the cell', htmlT: 'water: net movement<br>into the cell', htmlN: 'water', side: 'l', pts: () => bath.arrowAt(solSc).filter(p => p.x < 0) },
     /* (many places along each edge, on both sides: a phone's small picture has room in few of them) */
     /* (the flaccid cell: the membrane has NOT left the wall. Said on the picture, in the membrane step's own word,
        "touches": a pupil reads "no longer press the cell membrane out against the cell wall" as "separated", which is
@@ -1303,7 +1356,7 @@ export async function build(stage, kit) {
     /* (a long name: on a laptop it stands on the cell's left, where it has room, and ends on the membrane's left edge; on
        the right it had no room before the picture's edge, went to the left and its line crossed the whole cell. Many
        places along the membrane: on a 375 × 812 phone its three lines found none among six, and it crossed the cell) */
-    smemat: { html: 'cell membrane: it still touches the cell wall', htmlN: 'cell membrane:<br>it still touches<br>the cell wall', nm: 'membrane', side: stage.W < 560 ? 'r' : 'l', pts: () => [-12000, -6000, -20000, 3000, -27000, 9000, -9000, -15000, -3000, -17000, 0, -23000, -25000, 6000, -30000, 12000].map(y => W((stage.W < 560 ? 1 : -1) * solSc.sx * (RIN - 4), y * solSc.sy, 0)) },
+    smemat: { html: 'cell membrane: it still touches the cell wall', htmlT: 'cell membrane:<br>it still touches<br>the cell wall', htmlN: 'cell membrane:<br>it still touches<br>the cell wall', nm: 'membrane', side: stage.W < 560 ? 'r' : 'l', pts: () => [-12000, -6000, -20000, 3000, -27000, 9000, -9000, -15000, -3000, -17000, 0, -23000, -25000, 6000, -30000, 12000].map(y => W((stage.W < 560 ? 1 : -1) * solSc.sx * (RIN - 4), y * solSc.sy, 0)) },
     smem: { html: 'cell membrane', nm: 'membrane', side: 'r', pts: () => [9000, 3000, 15000, -6000, -14000, 21000].map(y => W(solSc.sx * (RIN - 4), y * solSc.sy, 0)) },
     swall: { html: 'cell wall', side: 'r', pts: () => [24000, 28000, 20000, -22000, -28000, 31000, 12000, -10000].map(y => W(solSc.wx * (R0 - S.wall / 2), y * solSc.wy, 0)) },
     /* (the space between the wall and the membrane: there only once they are apart. The wall lets the solution through: the Year 7 words of the membrane step) */
@@ -1311,8 +1364,8 @@ export async function build(stage, kit) {
        there, and "water" beside it, a pupil writes that the space holds water: the fresh science read, 28 Nov 2026.
        So on a phone the plasmolysed cell has three names, the membrane, the wall and what is between them; the
        solution round the cell is named by the caption and by this name) */
-    sgap: { html: 'the solution: it passes through the cell wall', htmlN: 'the solution:<br>it passes through<br>the cell wall', side: stage.W < 560 ? 'r' : 'l', pts: () => solSc.plas > 0.6 ? [6000, 12000, 0, -8000, -16000].map(y => W((stage.W < 560 ? 1 : -1) * (solSc.sx + solSc.wx) * RIN / 2, y * solSc.wy, 0)) : [] },
-    sgapib: { html: 'the medium: it passes through the cell wall', htmlN: 'the medium:<br>it passes through<br>the cell wall', side: stage.W < 560 ? 'r' : 'l', pts: () => solSc.plas > 0.6 ? [6000, 12000, 0, -8000, -16000].map(y => W((stage.W < 560 ? 1 : -1) * (solSc.sx + solSc.wx) * RIN / 2, y * solSc.wy, 0)) : [] },
+    sgap: { html: 'the solution: it passes through the cell wall', htmlT: 'the solution:<br>it passes through<br>the cell wall', htmlN: 'the solution:<br>it passes through<br>the cell wall', side: stage.W < 560 ? 'r' : 'l', pts: () => solSc.plas > 0.6 ? (C_TAB ? [-10500, 6000, 12000, -8000, 0, -16000] /* (a tablet's picture: the caption takes the upper places; the first that was left ended beside a water arrow, and the name read as the arrow's: the science read) */ : [6000, 12000, 0, -8000, -16000]).map(y => W((stage.W < 560 ? 1 : -1) * (solSc.sx + solSc.wx) * RIN / 2, y * solSc.wy, 0)) : [] },
+    sgapib: { html: 'the medium: it passes through the cell wall', htmlT: 'the medium:<br>it passes through<br>the cell wall', htmlN: 'the medium:<br>it passes through<br>the cell wall', side: stage.W < 560 ? 'r' : 'l', pts: () => solSc.plas > 0.6 ? (C_TAB ? [-10500, 6000, 12000, -8000, 0, -16000] /* (a tablet's picture: the caption takes the upper places; the first that was left ended beside a water arrow, and the name read as the arrow's: the science read) */ : [6000, 12000, 0, -8000, -16000]).map(y => W((stage.W < 560 ? 1 : -1) * (solSc.sx + solSc.wx) * RIN / 2, y * solSc.wy, 0)) : [] },
     /* (its line ends on the arrow's point, where the arrow presses on the wall, and is long enough for the name to stand
        clear of the wall: the name had covered the wall that its arrow presses on) */
     sturg: { html: 'turgor pressure', side: stage.W < 560 ? 'r' : 'l', gaps: [44, 64, 96, 140], pts: () => arrows.children.filter(a => (stage.W < 560 ? a.userData.sd > 0 : a.userData.sd < 0) && arrows.visible).map(a => a.localToWorld(V(a.userData.sd * 3150, 0, 0))) },
@@ -1338,17 +1391,17 @@ export async function build(stage, kit) {
        insoluble" by day and "starch: less after one night in the dark" at night; IB, at night, "starch: hydrolysis at night", which
        shows the grain's surface from near: there it stands on the chain, with the water (a violet note, not a name to
        press: its words are the IB line's), the glucose that came away, and the grain */
-    grainN: { html: 'a starch grain: at the end of the night', htmlN: 'the grain at the<br>end of the night', side: 'l', through: true, pts: () => grainPts() },   /* (the dashed line has a time, so the small grain has one too: without it the grain read as made smaller at once by the dark: the science read) */
+    grainN: { html: 'a starch grain: at the end of the night', htmlT: 'a starch grain:<br>at the end of the night', htmlN: 'the grain at the<br>end of the night', side: 'l', through: true, pts: () => grainPts() },   /* (the dashed line has a time, so the small grain has one too: without it the grain read as made smaller at once by the dark: the science read) */
     gday: { html: 'its size at the end of the day', htmlN: 'its size by day', side: 'r', through: true, pts: () => nightNow > 0.5 ? [50, 35, 62, 20, 130, 145].map(a => worldOf(hc, grain.position.clone().add(V(-300 * Math.cos(a * Math.PI / 180), 800 * Math.sin(a * Math.PI / 180), 0)))) : [] },
     xins: { html: 'starch: insoluble', cls: 'plv-xlab', side: 'l', through: true, pts: () => grainPts() },
-    xdark: { html: 'starch: less after one night in the dark', htmlN: 'less starch after<br>one night in the dark', cls: 'plv-xlab', side: 'l', through: true, pts: () => grainPts() },
+    xdark: { html: 'starch: less after one night in the dark', htmlT: 'starch: less after<br>one night in the dark', htmlN: 'less starch after<br>one night in the dark', cls: 'plv-xlab', side: 'l', through: true, pts: () => grainPts() },
     xhyd: { html: 'starch: hydrolysis at night', htmlN: 'starch: hydrolysis', cls: 'plv-xlab', side: 'l', through: true, pts: () => hsite.visible ? [2, 1, 3, 0].map(k => worldOf(hsite, hAt(k).add(V(0, 0.3, 0)))) : grainPts() },
     /* (the science read, 18 Nov 2026: every name of the near view stands still through the whole play, clear of the six
        water molecules and of every path. The water's note: its line ends on the nearer of the two molecules that wait
        all through; "catalysed by an enzyme: not drawn", because water alone does not split starch. The glucose's
        name: on the first one that came away, once it rests. The grain's name: in the liquid, its line ending on the
        round ends of the chains, above everything that moves) */
-    hwat: { html: 'water: one molecule is used to split each bond<br>(a hydrolysis reaction, catalysed by an enzyme: not drawn)', htmlM: 'water: one molecule is used<br>to split each bond<br>(a hydrolysis reaction,<br>catalysed by an enzyme: not drawn)', htmlN: 'water: 1 molecule<br>for each bond', cls: 'plv-xlab plv-xnote', side: stage.W < 560 ? 'l' : 'r', gaps: C_MID ? [64, 96, 140] /* (its four lines stand a little further out, where no water molecule passes: at 40 px the note waited for one to leave and then moved) */ : undefined, pts: () => hsite.visible ? [worldOf(hsite, stage.W < 560 ? hWat0(H_WAT - 1).add(V(-0.24, 0, 0)) : hWat0(H_USE).add(V(0.24, 0, 0)))] : [] },   /* (a phone: the note stands on the grain's side of the two, over the grain: on the liquid's side it lay on the four that wait above) */
+    hwat: { html: 'water: one molecule is used to split each bond<br>(a hydrolysis reaction, catalysed by an enzyme: not drawn)', htmlM: 'water: one molecule is used<br>to split each bond<br>(a hydrolysis reaction,<br>catalysed by an enzyme: not drawn)', htmlT: 'water: one molecule is used<br>to split each bond<br>(a hydrolysis reaction,<br>catalysed by an enzyme:<br>not drawn)', htmlN: 'water: 1 molecule<br>for each bond', cls: 'plv-xlab plv-xnote', side: stage.W < 560 ? 'l' : 'r', gaps: C_MID ? [64, 96, 140] /* (its four lines stand a little further out, where no water molecule passes: at 40 px the note waited for one to leave and then moved) */ : undefined, pts: () => hsite.visible ? [worldOf(hsite, stage.W < 560 ? hWat0(H_WAT - 1).add(V(-0.24, 0, 0)) : hWat0(H_USE).add(V(0.24, 0, 0)))] : [] },   /* (a phone: the note stands on the grain's side of the two, over the grain: on the liquid's side it lay on the four that wait above) */
     hglu: { html: 'glucose', side: 'r', pts: () => hsite.visible && hChain[H_N - 1].userData.away > 0.98 ? [worldOf(hsite, hGluTo(0).add(V(0.45, 0, 0)))] : [] },
     hgrain: { html: 'the starch grain: the ends of its chains', htmlN: 'the starch grain', side: 'r', pts: () => hsite.visible ? [[2, 3], [1, 3], [2, 4]].map(([n, j]) => worldOf(hsite, V(-rodBack(n, j) + 0.1, rodY(n, j), rodZ(n) + 0.45))) : [] },
     co2: { html: 'carbon dioxide', side: 'l', pts: () => co2.filter(m => m.visible).map(m => worldOf(site, m.position)) },
@@ -1366,7 +1419,7 @@ export async function build(stage, kit) {
     xstm: { html: 'stroma', cls: 'plv-xlab', side: 'l', pts: () => [[0.6, 0.6], [1.4, -8.4], [1.6, 8.6]].map(([x, y]) => worldOf(site, V(x, y, 0.4))) },   /* (the open liquid between the enzymes and the membrane, where no molecule waits in either state of the light; among molecules the stage tries a name's points from the viewer's left, so the one wanted is the leftmost) */
     xglu: { html: 'glucose', cls: 'plv-xlab', side: 'l', pts: () => glu.visible ? [worldOf(site, glu.position)] : [] },
     xoxy: { html: 'oxygen', cls: 'plv-xlab', side: 'l', pts: () => o2.filter(m => m.visible).map(m => worldOf(site, m.position)) },
-    starch: { html: 'glucose molecules joined in a chain: starch', htmlN: 'starch: a chain of glucose', side: 'r', pts: () => chainT.filter(m => m.visible).slice(5).map(m => worldOf(site, m.position)) },
+    starch: { html: 'glucose molecules joined in a chain: starch', htmlT: 'glucose molecules joined<br>in a chain: starch', htmlN: 'starch: a chain of glucose', side: 'r', pts: () => chainT.filter(m => m.visible).slice(5).map(m => worldOf(site, m.position)) },
     /* the starch step's course names (18 Nov 2026; text.js XKEY.starch, XKEY.starchUses): the chain, named for IGCSE
        ("starch") and for IB ("starch: a polysaccharide"), each from the chain's right end; and, with IB on, a violet
        note on the water molecules that came away (not a name to press) */
@@ -1394,20 +1447,20 @@ export async function build(stage, kit) {
        fcelg, the same names for the view: view.js nameKey) */
     xcel: { html: 'cellulose fibres, each about <b>3 nm</b> wide', htmlN: 'cellulose fibres: <b>3 nm</b>', cls: 'plv-xlab', side: 'r', pts: () => cFar() },
     xcelg: { html: 'cellulose fibres, each about <b>3 nm</b> wide', htmlN: 'cellulose fibres: <b>3 nm</b>', cls: 'plv-xlab', side: 'r', pts: () => cFar() },
-    fcel: { html: 'cellulose: a straight chain', htmlN: 'cellulose', cls: 'plv-xlab', side: 'r', pts: () => csite.visible ? [worldOf(csite, cAt(C_HERO, C_NARROW ? 2 : 4).add(V(C_FLAT + 0.02, 0, 0.1)))] : [] },
-    fcelg: { html: 'one cellulose molecule', htmlN: 'one cellulose<br>molecule', cls: 'plv-xlab', side: 'r', pts: () => csite.visible ? [worldOf(csite, cAt(C_HERO, C_NARROW ? 2 : 4).add(V(C_FLAT + 0.02, 0, 0.1)))] : [] },
-    cbeta: { html: 'beta-glucose monomers<br>alternate in orientation', htmlN: 'beta-glucose:<br>the red marks<br>change side', cls: 'plv-xlab plv-xnote', side: 'r', pts: () => csite.visible && cMarks > C_WIN + 2 ? [worldOf(csite, markAt(C_HERO, C_NARROW ? -3 : 1).add(V(0.065, 0, 0.1)))] : [] },   /* (a phone: two rings lower than it could be: on the shortest pictures it touched the chain's name above it and was put on the fibre) */
+    fcel: { html: 'cellulose: a straight chain', htmlT: 'cellulose:<br>a straight chain', htmlN: 'cellulose', cls: 'plv-xlab', side: 'r', pts: () => csite.visible ? [worldOf(csite, cAt(C_HERO, C_NARROW ? 2 : 4).add(V(C_FLAT + 0.02, 0, 0.1)))] : [] },
+    fcelg: { html: 'one cellulose molecule', htmlT: 'one cellulose<br>molecule', htmlN: 'one cellulose<br>molecule', cls: 'plv-xlab', side: 'r', pts: () => csite.visible ? [worldOf(csite, cAt(C_HERO, C_NARROW ? 2 : 4).add(V(C_FLAT + 0.02, 0, 0.1)))] : [] },
+    cbeta: { html: 'beta-glucose monomers<br>alternate in orientation', htmlT: 'beta-glucose<br>monomers alternate<br>in orientation', htmlN: 'beta-glucose:<br>the red marks<br>change side', cls: 'plv-xlab plv-xnote', side: 'r', pts: () => csite.visible && cMarks > C_WIN + 2 ? [worldOf(csite, markAt(C_HERO, C_NARROW ? -3 : 1).add(V(0.065, 0, 0.1)))] : [] },   /* (a phone: two rings lower than it could be: on the shortest pictures it touched the chain's name above it and was put on the fibre) */
     /* (the key of the red mark, a note of its own on a laptop: a red ball is an oxygen atom in pupils' models) */
-    cmark: { html: 'red mark: the same side group<br>of each monomer; it changes side', htmlM: 'red mark: the same<br>side group of each<br>monomer; it changes side', cls: 'plv-xlab plv-xnote', side: 'r', pts: () => csite.visible && cMarks > C_WIN + 2 ? [worldOf(csite, markAt(C_HERO, -3).add(V(0.065, 0, 0.1)))] : [] },
+    cmark: { html: 'red mark: the same side group<br>of each monomer; it changes side', htmlM: 'red mark: the same<br>side group of each<br>monomer; it changes side', htmlT: 'red mark: the same<br>side group of<br>each monomer;<br>it changes side', cls: 'plv-xlab plv-xnote', side: 'r', pts: () => csite.visible && cMarks > C_WIN + 2 ? [worldOf(csite, markAt(C_HERO, -3).add(V(0.065, 0, 0.1)))] : [] },
     /* (19 Nov 2026: a name to press, no longer a note: it shows the atoms of the bond that it rings; text.js XKEY.wall) */
-    xhb: { html: 'hydrogen bonds:<br>they cross-link the chains', htmlM: 'hydrogen bonds:<br>they cross-link<br>the chains', htmlN: 'hydrogen<br>bonds', cls: 'plv-xlab', side: C_NARROW ? 'r' : 'l', pts: () => csite.visible && !asite.visible && cBond.count >= cBond.userData.n ? [worldOf(csite, C_HB.out)] : [] },
+    xhb: { html: 'hydrogen bonds:<br>they cross-link the chains', htmlM: 'hydrogen bonds:<br>they cross-link<br>the chains', htmlN: 'hydrogen<br>bonds', cls: 'plv-xlab', side: C_NARROW ? 'r' : 'l', gaps: C_TAB ? [14, 24, 40] /* (a tablet's picture: its level line may be short, after the slanted one: at 40 px, and at 24, the name had no room on the left and stood on the fibre) */ : undefined, pts: () => csite.visible && !asite.visible && cBond.count >= cBond.userData.n ? [worldOf(csite, C_HB.out)] : [] },
     /* the atoms of a piece of the fibre: the bond's name at the top of its line; the note of the −CH2OH
        group on carbon 6 of the group at the piece's right edge (a laptop) */
     fhb: { html: 'a hydrogen bond', htmlN: 'hydrogen bond', cls: 'plv-xlab', side: 'r', pts: () => asite.visible && A_TOPB.on ? [worldOf(asite, A_HEAD)] : [] },
     /* (four short lines: on a laptop window 1280 wide the note has 260 px on the piece's right) */
-    aside: { html: 'the −CH<sub>2</sub>OH group<br>(the red mark):<br>it changes side from one<br>glucose to the next', htmlN: '−CH<sub>2</sub>OH group:<br>it changes side', cls: 'plv-xlab plv-xnote', side: 'r', pts: () => asite.visible && aLit > 0 ? [worldOf(asite, A_GRP.clone().add(V(0.046, 0, 0.06)))] : [] },   /* (its line ends on carbon 6 itself: on the hydroxyl's hydrogen atom, the −OH alone could be taken for the group: the science read) */
-    cfib: { html: 'one fibre: a bundle of chains', htmlM: 'one fibre:<br>a bundle of chains', htmlN: 'one fibre', side: 'l', pts: () => csite.visible ? [worldOf(csite, V(C_XL - 0.02, C_BY, 0.3))] : [] },
-    cfibg: { html: 'one fibre: about <b>3 nm</b> wide', htmlM: 'one fibre:<br>about <b>3 nm</b> wide', htmlN: 'one fibre', side: 'l', pts: () => csite.visible ? [worldOf(csite, V(C_XL - 0.02, C_BY, 0.3))] : [] },
+    aside: { html: 'the −CH<sub>2</sub>OH group<br>(the red mark):<br>it changes side from one<br>glucose to the next', htmlT: 'the −CH<sub>2</sub>OH group<br>(the red mark):<br>it changes side<br>from one glucose<br>to the next', htmlN: '−CH<sub>2</sub>OH group:<br>it changes side', cls: 'plv-xlab plv-xnote', side: 'r', pts: () => asite.visible && aLit > 0 ? [worldOf(asite, A_GRP.clone().add(V(0.046, 0, 0.06)))] : [] },   /* (its line ends on carbon 6 itself: on the hydroxyl's hydrogen atom, the −OH alone could be taken for the group: the science read) */
+    cfib: { html: 'one fibre: a bundle of chains', htmlM: 'one fibre:<br>a bundle of chains', htmlT: 'one fibre:<br>a bundle<br>of chains', htmlN: 'one fibre', side: 'l', pts: () => csite.visible ? [worldOf(csite, V(C_XL - 0.02, C_BY, 0.3))] : [] },
+    cfibg: { html: 'one fibre: about <b>3 nm</b> wide', htmlM: 'one fibre:<br>about <b>3 nm</b> wide', htmlT: 'one fibre:<br>about <b>3 nm</b><br>wide', htmlN: 'one fibre', side: 'l', pts: () => csite.visible ? [worldOf(csite, V(C_XL - 0.02, C_BY, 0.3))] : [] },
     cgl: { html: 'glucose', side: 'r', pts: () => csite.visible ? [worldOf(csite, cAt(C_HERO, -4).add(V(C_FLAT + 0.02, 0, 0.1)))] : [] },
     fibres: { html: 'cellulose fibres, each about <b>3 nm</b> wide', htmlN: 'cellulose fibres: <b>3 nm</b>', side: 'r', pts: () => fibres.filter(f => f.p.z > -60 && Math.abs(f.p.y) < 240).slice(0, 8).map(f => worldOf(ws, f.p)) },
     wall2: { html: 'cell wall: about <b>200 nm</b> thick', htmlN: 'cell wall: <b>200 nm</b>', side: 'l', pts: () => [worldOf(ws, V(-22, 210, -4)), worldOf(ws, V(-10, 120, -4))] },
@@ -1422,7 +1475,7 @@ export async function build(stage, kit) {
     mmem: { html: 'cell membrane', htmlN: 'cell<br>membrane', side: 'r', pts: () => MEMV.map(v => worldOf(ws, V(MEMX + 2.0, MEM_AT.diffusion + v, 0.1))) },
     /* (on the lipids, clear of the channel protein, which has its own name: the Membrane Lab's words for it; its own
        places along the membrane: 3.4 and 3.0, just past the protein, are where a short laptop window (1366 x 650) has room between the caption and the sides' words; 5.1 is where a phone has room under the first beat's caption and above the protein's name) */
-    mpp: { html: 'partially permeable membrane', htmlN: 'partially<br>permeable<br>membrane', side: 'r', pts: () => [5.6, 5.1, 4.4, 6.6, -4.6, -5.8, 3.4, -3.4, 3.0, -3.0, 7.4, -6.8].map(v => worldOf(ws, V(MEMX + 2.0, MEM_AT.osmosis + v, 0.1))) },
+    mpp: { html: 'partially permeable membrane', htmlT: 'partially permeable<br>membrane' /* (a tablet's picture: on one line it had no room on the right, went to the left and lay on the membrane's edge) */, htmlN: 'partially<br>permeable<br>membrane', side: 'r', pts: () => [5.6, 5.1, 4.4, 6.6, -4.6, -5.8, 3.4, -3.4, 3.0, -3.0, 7.4, -6.8].map(v => worldOf(ws, V(MEMX + 2.0, MEM_AT.osmosis + v, 0.1))) },
     /* (its line ends on one of the protein's two lobes, beside the pore, and its box stands clear of the pore and of the
        water in front of each mouth: keepOut below. A laptop: one line, level with the lower lobe. A phone: three
        lines, level with the upper lobe's outer part (8 px inside its edge: at the edge itself the line seemed to
@@ -1590,8 +1643,6 @@ export async function build(stage, kit) {
   const BACK_Z = -6000, backF = new THREE.Plane(V(0, 0, 1), 1e9);
   [spoMat, nbChl, nbNucMat].forEach(m => { m.clippingPlanes = [faceF, backF]; });
   [nbWall, epiMat, guardMat, slitMat, ...extra.filter(m => ![spoMat, nbNucMat].includes(m))].forEach(m => { m.clippingPlanes = (m.clippingPlanes || []).concat([backF]); });
-  const BLOBK = (x, y, z) => 0.9 + 0.3 * Math.sin(x * 2.6 + y * 1.9 + 0.7) * Math.sin(z * 2.9 - x * 1.5) + 0.07 * Math.sin(y * 5 + z * 4);
-  const inCell = (o, p, qi) => { const l = p.clone().sub(o.p).applyQuaternion(qi); l.set(l.x / o.s.x, l.y / o.s.y, l.z / o.s.z); const n = l.length(); return n < 1e-9 || n < BLOBK(l.x / n, l.y / n, l.z / n); };
   const capsG = new THREE.Group(); capsG.visible = false; leaf.add(capsG);
   const capMats = [], cut2 = [];
   { const fill = new THREE.MeshBasicMaterial({ color: 0xbfe09a, transparent: true, opacity: 0, depthWrite: true, side: THREE.DoubleSide }), rim2 = new THREE.LineBasicMaterial({ color: 0xf2ffd8, transparent: true, opacity: 0 });
@@ -1648,6 +1699,9 @@ export async function build(stage, kit) {
     get now() { return solFilm ? solNowF : film.now; }, route: (id, si) => solShots[id] ? [] : film.route(id, si), check: film.check, near: film.near };
   return { group: g, knobs, views, steps, labels, hots, draw, measure, avoid, film: filmAll, mem: memSc,
     /* (the cell in a solution, as drawn now: tools/plant-check.mjs X) */
+    /* (where the air space's name may end, as the camera stands now: each point in the picture and how clear its line of sight is, nm; tools/plant-check.mjs TB8) */
+    /* (each place: where it is in the picture, how wide its gap is (the clear ring's radius, nm), and that radius in px) */
+    air: () => { const eye = stage.cam.position; return airNow().map(p => { const s = stage.project(p), c = airClear(p, eye), e = stage.project(p.clone().addScaledVector(V(0, 1, 0).cross(p.clone().sub(eye)).normalize(), Math.max(c, 0))); return { at: [s[0], s[1]], clear: c, px: Math.hypot(e[0] - s[0], e[1] - s[1]) }; }); },
     bathNow: () => Object.assign({ sc: Object.assign({}, solSc), plas: [PLAS.x, PLAS.y], push: arrows.visible ? arrowMat.opacity : 0, nb: nbWall.opacity, firmLine: firmLine.visible, gap: gapFace.visible ? gapMat.opacity : 0 }, bath.now, bath.counts), narrowZoom: 1, turn: true, dusk: () => nightNow * (hsite.visible ? 0 : 1), named: keys => { namedNow = {}; (keys || []).forEach(k => { namedNow[k] = 1; }); }, course: c => { courseNow = c || {}; },
     atomsNow: () => { const D = (a, b) => a.p.distanceTo(b.p), A = gAtoms.A, B = gAtoms.B; return { near: gsite.visible, gly: gNow, atoms: Object.keys(G_AT).length * 2,
       /* nm: the ring's bonds; the old bond of carbon 1's oxygen; the two bonds of the bridge; the water's two bonds and its distance from the bridge */

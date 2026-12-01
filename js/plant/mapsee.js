@@ -12,7 +12,7 @@
          line …": never a promise of a picture that is not there. "Film:" means the film in that step's IB box.
          A line never gives the answer to what a step asks the student to find (step 4: the three structures).
          (29 Nov 2026, two science reads) A line says ONLY what the step's own lines, marked words and picture say:
-         no term that the step does not use ("a sink", "an integral protein"), no shot that is another
+         no term that the step does not use ("an integral protein"), no shot that is another
          statement's. It uses the statement's own term where the step has it (by-product, photolysis,
          condensation, hypertonic, active site), no phrasal verb, and no "it" or "they".
    A statement taught in several steps has one line, at the step with the best picture; a second only where the steps
@@ -24,7 +24,7 @@ export const LINES = {
     'A1.1.3': [[1, 'Film: water molecules in a cell wall, joined by hydrogen bonds.']],
     'A2.2.2': [[2, 'One palisade cell, 72 µm long, with a scale bar.']],
     'A2.2.6': [[3, 'A cell cut open: nucleus, mitochondria, Golgi apparatus, plasma membrane.']],
-    'A2.2.8': [[4, 'Three structures that your animal cell does not have: find them.'], [12, 'A potato cell: starch grains in plastids, and no chloroplasts.']],
+    'A2.2.8': [[4, 'Three structures that your animal cell does not have: find them.'], [12, 'Press "Look inside a potato": starch grains in plastids, no chloroplasts.']],
     'A2.2.10': [[4, 'Three structures of a plant cell, to identify in electron micrographs.'], [17, 'Microvilli on five cells of a villus; the IB line: electron micrographs.']],
     'A2.2.11': [[4, 'Three structures to draw and to annotate with their functions.'], [17, 'Microvilli: the IB line asks you to draw and annotate them.']],
     'B1.1.2': [[7, 'Glucose monomers link by condensation; each reaction forms one water molecule.']],
@@ -51,7 +51,7 @@ export const LINES = {
     'B3.1.9': [[1, 'Film: the stomata are open for carbon dioxide; water vapour diffuses out.']],
     'B3.2.1': [[16, 'A net of narrow, branching capillaries inside one villus.']],
     'B3.2.7': [[1, 'Film: tension draws water up the xylem vessels of the leaf.']],
-    'B3.2.18': [[12, 'A potato cell stores starch; the IB line: translocation in the phloem.']],
+    'B3.2.18': [[12, 'Translocation: carbon compounds move in the phloem, from source to sink.']],
     'B4.2.4': [[15, 'Inside the small intestine: folds covered with villi, where food is absorbed.']],
     'C1.1.3': [[7, 'Glucose is built into starch: an anabolic reaction.'], [14, 'Amylase digests starch into maltose: a catabolic reaction.']],
     'C1.1.4': [[14, 'One amylase molecule: a globular protein with an active site.']],

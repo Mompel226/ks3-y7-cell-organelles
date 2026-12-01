@@ -21,11 +21,11 @@
    14), drawn by the game's own js/checks.js.
    ============================================================ */
 import * as THREE from '../vendor/three/build/three.module.min.js?v=0.185.1';
-import { makeStage, smooth } from '../ib/stage.js?v=202611302050';
-import { gameLook } from './look.js?v=202611302050';
-import { course, setCourse, level, levelSwitch, boxLines } from '../game/iblevel.js?v=202611302050';
-import { OPEN_AT } from './doors.js?v=202611302050';
-import { STEPS, LOOP, LOOPBACK, TITLE, KIND, DONE, FACT, CHECKS, TASK, XKEY, COURSE, LVNOTE, FILMS, FILMSIZE, MEMSCENES, EQS, WORDS, wordOf, STATE, NAMES as PNAMES, nameOf, IBMARK } from './text.js?v=202611302050';
+import { makeStage, smooth } from '../ib/stage.js?v=202612011753';
+import { gameLook } from './look.js?v=202612011753';
+import { course, setCourse, level, levelSwitch, boxLines } from '../game/iblevel.js?v=202612011753';
+import { OPEN_AT } from './doors.js?v=202612011753';
+import { STEPS, LOOP, LOOPBACK, TITLE, KIND, DONE, FACT, CHECKS, TASK, XKEY, COURSE, LVNOTE, FILMS, FILMSIZE, MEMSCENES, EQS, WORDS, wordOf, STATE, NAMES as PNAMES, nameOf, IBMARK, POTNOTE } from './text.js?v=202612011753';
 
 const R = window.REV;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -37,12 +37,12 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('cellgame.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('cellgame.' + k, JSON.stringify(v)); } catch (e) { /* a private window: this visit only */ } }
 };
-const SCENES = { leaf: () => import('./leaf.js?v=202611302050'), potato: () => import('./potato.js?v=202611302050'), gut: () => import('./gut.js?v=202611302050'), ring: () => import('./ring.js?v=202611302050') };
+const SCENES = { leaf: () => import('./leaf.js?v=202612011753'), potato: () => import('./potato.js?v=202612011753'), gut: () => import('./gut.js?v=202612011753'), ring: () => import('./ring.js?v=202612011753') };
 
 /* its own styles: fetched with the view, never with the game's page */
 function styles() {
   let l = document.querySelector('link[data-plantcss]');
-  if (!l) { l = document.createElement('link'); l.rel = 'stylesheet'; l.dataset.plantcss = '1'; l.href = new URL('../../css/plant.css?v=202611302050', import.meta.url).href; document.head.appendChild(l); }
+  if (!l) { l = document.createElement('link'); l.rel = 'stylesheet'; l.dataset.plantcss = '1'; l.href = new URL('../../css/plant.css?v=202612011753', import.meta.url).href; document.head.appendChild(l); }
   return l;
 }
 /* the game calls this when a door first shows, never before: the view's code and styles and its first picture's code
@@ -150,7 +150,7 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
       const vw = i => VW[i].fit ? Object.assign({}, VW[i], stage.fitView(stage.W < 560 && VW[i].fitN ? { fit: VW[i].fitN } : VW[i])) : VW[i];
       let v;
       if (tw && tw.to.cam != null && tw.from.cam !== tw.to.cam) { const f = (K.cam - tw.from.cam) / (tw.to.cam - tw.from.cam); v = stage.between(vw(ci(tw.from.cam)), vw(ci(tw.to.cam)), Math.max(0, Math.min(1, f))); }
-      else { const w = vw(ci(K.cam)); v = { at: w.at.clone(), dist: w.dist, dir: w.dir.clone(), up: w.up.clone() }; }
+      else { const w = vw(ci(K.cam)); v = { at: w.at.clone(), dist: w.dist, dir: w.dir.clone(), up: w.up.clone(), lens: w.lens /* (a view may ask for a long lens: the same picture from further away, js/ib/stage.js setView) */ }; }
       /* the pupil may turn the picture a little, round the point looked at; it comes back when a step moves the camera */
       if (drag.yaw || drag.pitch) {
         const q = new THREE.Quaternion().setFromAxisAngle(v.up, drag.yaw), side = new THREE.Vector3().crossVectors(v.up, v.dir).normalize();
@@ -170,11 +170,11 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
     if (look.day !== (K.day == null ? 1 : K.day)) look.setDay(K.day == null ? 1 : K.day);
     { const dk = scene.dusk ? scene.dusk() : 0; if (Math.abs(look.dusk - dk) > 0.003 || (dk === 0) !== (look.dusk === 0)) look.setDusk(dk); }
     scene.draw(K, t, dt);
-    filmFrame(performance.now()); memFrame(dt); if (!wWhere.hidden) drawWhere(); if (!wEq.hidden) drawEq();
+    filmFrame(performance.now()); memFrame(dt); riderFrame(); noteFrame(); barFar(); if (!wWhere.hidden) drawWhere(); if (!wEq.hidden) drawEq();
     if (hit && hit.names.size) { const ms = performance.now(); if (ms - hit.t > 250) { hit.t = ms; hitNames(); } }   /* (a marked name wears its ring as soon as it stands on the picture) */
     if (at.rest && !tw && scene.group) lookForHidden();
     /* no name, and no name's line, over a molecule (the scene says where they are) */
-    stage.setAvoid((scene.avoid ? scene.avoid() : []).concat(film || memOn ? routeAv : [], memOn ? routeB : []));
+    stage.setAvoid((scene.avoid ? scene.avoid() : []).concat(film || memOn || riderOn ? routeAv : [], memOn ? routeB : []));
     /* the buttons on the parts follow them; no name stands on a button */
     const ko = [];
     { const sig = cur + '|' + hots.map(h => h.label).join('|'); if (sig !== markSig) { markSig = sig; marksPaint(); } }
@@ -207,6 +207,7 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
     if (!wCap.hidden) ko.push({ l: wCap.offsetLeft - 6, r: wCap.offsetLeft + wCap.offsetWidth + 6, t: wCap.offsetTop - 6, b: wCap.offsetTop + wCap.offsetHeight + 6 });
     /* (nor on a scene's counter, nor on the two sides' words under the membrane) */
     if (!wEq.hidden && wEq.parentNode === stageEl) { const a = stageEl.getBoundingClientRect(), b = wEq.getBoundingClientRect(); ko.push({ l: b.left - a.left - 6, r: b.right - a.left + 6, t: b.top - a.top - 6, b: b.bottom - a.top + 6 }); }
+    if (!wNote.hidden) ko.push({ l: wNote.offsetLeft - 6, r: wNote.offsetLeft + wNote.offsetWidth + 6, t: wNote.offsetTop - 6, b: wNote.offsetTop + wNote.offsetHeight + 6 });
     if (!wWhere.hidden) ko.push({ l: wWhere.offsetLeft - 6, r: wWhere.offsetLeft + wWhere.offsetWidth + 6, t: wWhere.offsetTop - 6, b: wWhere.offsetTop + wWhere.offsetHeight + 6 });
     if (!wBoard.hidden) wBoard.querySelectorAll('.plv__bside, .plv__bmid:not([hidden]), .plv__bkey').forEach(el => { ko.push({ l: el.offsetLeft - 6, r: el.offsetLeft + el.offsetWidth + 6, t: el.offsetTop - 40, b: el.offsetTop + el.offsetHeight + 6 }); });
     stage.setKeepOut(ko);
@@ -314,14 +315,25 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
   let labN = {};
   /* a small laptop's picture (see "a name may have a middle form") */
   const midPic = () => stage.W >= 560 && (stage.W < 960 || stage.H < 720);
+  /* (30 Nov 2026) a tablet's picture (an iPad on its side: a window 1024 to about 1230 px wide, so a picture 560 to 800 px
+     wide, narrower than a small laptop's): a name may have a tablet form there (htmlT), its own words on more lines,
+     where the long line had no room beside its part and the name was left out (the starch chain after Join, the
+     grain at night) or went to the other side and lay across its part (the film of the cell in a solution); else its
+     middle form. The scenes' boards and the potato step have a tablet arrangement too (placeBoard; potato.js) */
+  /* (1 Dec 2026) only where the steps stand BESIDE the picture (css/plant.css stacks them under it in a window 860 px
+     wide or less): an iPad held upright has a picture 768 px wide with the steps under it, and there the tablet
+     arrangement of the potato step left "a potato" with no room (measured at 768 × 1024). Upright, the page is as
+     it was. Each scene has this from the page (kit.tab), so there is one rule */
+  const STACKED = window.matchMedia('(max-width:860px)');
+  const tabPic = () => stage.W >= 560 && stage.W < 800 && !STACKED.matches;
   function namesPaint() {
     const on = { igcse: lvOn('igcse'), ib: lvOn('ib'), hl: lvOn('ib') && level() !== 'sl' }; let ch = false;
-    Object.keys(labN).forEach(k => { const q = labN[k], t = nameOf(q.html, q.nm, on, stage.W < 560); if (t === q.now) return;
+    Object.keys(labN).forEach(k => { const q = labN[k], t = nameOf(q.html, q.nm, on, stage.W < 560, tabPic()); if (t === q.now) return;
       const sp = stageEl.querySelector(`.ibv__lab[data-k="${k}"] > span`); if (!sp) return; sp.innerHTML = t; q.now = t; ch = true; });
     if (ch) stage.refitLabels();
   }
   function marksPaint() {
-    const now = cur >= 0 ? liOf(cur) : null, L = hots.map(h => h.label);
+    const now = cur >= 0 ? liOf(cur) : null, L = hots.map(h => h.label.replace(/\s*<br>\s*/g, ' '));      /* (a button's words on two lines are the same words) */
     root.querySelectorAll('.steps mark.do').forEach(m => { const t = m.textContent.replace(/\s+/g, ' '); m.classList.toggle('is-past', !!now && now.contains(m) && now.classList.contains('is-now') && !L.some(l => t.includes(l))); });
   }
   function wordsPaint() {
@@ -535,8 +547,12 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
      step's where, leaf.js); the frame follows the pupil's own zoom. */
   const wWhere = document.createElement('div'); wWhere.className = 'plv__where'; wWhere.hidden = true; wWhere.setAttribute('aria-hidden', 'true'); stageEl.appendChild(wWhere);
   const whereNow = () => { const m = cur >= 0 && scene && scene.steps && lookOn && at.rest && !lookMoving ? motion(STEPS[cur].id) : null; return (m && m.where && m.where[lookOn]) || null; };
+  /* (30 Nov 2026) a step whose picture is itself a near view of a larger thing has such a map without a name's look:
+     the potato's cell, with the whole plant small and a ring round the potato that the cell is in (the scene's inset:
+     its drawing and its words; the standard: "the place zoomed stays visible beside the enlarged view") */
+  const insetNow = () => (cur >= 0 && scene && scene.inset && at.rest && !lookOn && !film && !memOn && scene.inset()) || null;
   function paintWhere() {
-    const Wd = whereNow(); if (!Wd) { wWhere.hidden = true; return; }
+    const Wd = whereNow(); if (!Wd) { const In = insetNow(); wWhere.hidden = !In; if (In) wWhere.innerHTML = `${In.svg}<span>${In.name}</span>`; return; }
     /* (a look on atoms has their key in the corner, not a map: the scene's where.key, colour and word) */
     /* (a small laptop's picture: the three atoms only, as on a phone: the longer key stood on the atoms of the piece, which is drawn larger there; the card says the rest) */
     if (Wd.key) { const nar = stage.W < 560 || midPic(); wWhere.innerHTML = `<ul class="plv__akey">${Wd.key.slice(0, nar ? 3 : 9).map(([c, w], n) => `<li${n > 2 ? ' class="plv__asm"' : ''}><i style="background:${c}"></i>${w}</li>`).join('')}</ul>${Wd.note && !nar ? `<p class="plv__anote">${Wd.note}</p>` : ''}`; wWhere.hidden = false; return; }
@@ -545,7 +561,7 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
     wWhere.hidden = false; drawWhere();
   }
   function drawWhere() {
-    const Wd = whereNow(), f = wWhere.querySelector('.plv__whf'); if (Wd && Wd.key) return; if (!Wd || !f) { wWhere.hidden = true; return; }
+    const Wd = whereNow(), f = wWhere.querySelector('.plv__whf'); if (Wd && Wd.key) return; if (!Wd && insetNow()) return; if (!Wd || !f) { wWhere.hidden = true; return; }
     const hh = stage.W < 560 ? 58 : 96, k = hh / Wd.h, fw = Math.max(5, stage.W / stage.pxPerNm() * k), fh = Math.max(5, stage.H / stage.pxPerNm() * k);
     f.setAttribute('x', (Wd.x * k - fw / 2).toFixed(1)); f.setAttribute('y', (-Wd.y * k - fh / 2).toFixed(1)); f.setAttribute('width', fw.toFixed(1)); f.setAttribute('height', fh.toFixed(1));
   }
@@ -681,6 +697,8 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
     const way = []; routeAv.forEach(a => { const r2 = stage.project(a.p); if (r2[2] && Math.hypot(r2[0] - q[0], r2[1] - q[1]) > 30) way.push({ l: r2[0] - 3, r: r2[0] + 3, t: r2[1] - 3, b: r2[1] + 3 }); });
     if (N.keep) taken.push(...N.keep);
     stageEl.querySelectorAll('.plv__zoom:not([hidden]) .plv__zb, .plv__wcap:not([hidden]), .plv__card:not([hidden]), .plv__board:not([hidden]) .plv__bside, .plv__board:not([hidden]) .plv__bmid:not([hidden]), .plv__board:not([hidden]) .plv__bkey').forEach(el => { const b = el.getBoundingClientRect(); if (b.width) taken.push({ l: b.left - s0.left - 4, r: b.right - s0.left + 4, t: b.top - s0.top - 4, b: b.bottom - s0.top + 4 }); });
+    /* (nor on the short line that goes up from a side's words to its side of the membrane: with the words above the counter, a tablet's picture, the followed ion's name stood on it) */
+    stageEl.querySelectorAll('.plv__board:not([hidden]) .plv__bside > i').forEach(el => { const b = el.getBoundingClientRect(); if (b.height) taken.push({ l: b.left - s0.left - 6, r: b.right - s0.left + 6, t: b.top - s0.top - 2, b: b.bottom - s0.top }); });
     /* where the name would stand: beside the molecule (r, l) on a level line, or above or below it (u, d) on an upright one */
     /* (29 Nov 2026: above or below a molecule that is near the picture's side edge, the name moves in from the edge and its
        upright line stays on the molecule: a phone's still had a molecule 59 px from the edge, its name 110 px wide, the
@@ -730,6 +748,38 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
     const f = q => q[0].toFixed(1) + ' ' + q[1].toFixed(1);
     wArrow.innerHTML = `<path d="M${L.map(f).join(' L')} L${f([b[0] + nx, b[1] + ny])} L${f(e)} L${f([b[0] - nx, b[1] - ny])} L${Rt.slice().reverse().map(f).join(' L')} Z"/>`;
   }
+  /* (30 Nov 2026) a step's own molecule with its name, outside a film: the potato's sugar on its way. The scene says
+     which particle is followed, where it is and which name it has (its rider: hero, word (text.js NAMES), way, pref);
+     the name rides on it as a film's does, and a still (Reduce motion) has one arrow along its way */
+  let riderOn = false;
+  function riderFrame() {
+    if (film || memOn) { riderOn = false; return; }
+    const N = scene && scene.rider && at.rest && !lookOn && !tw ? scene.rider() : null;
+    if (!N) { if (riderOn) { riderOn = false; routeAv = []; wTag.hidden = true; wArrow.innerHTML = ''; wArrow.classList.remove('is-rider'); } return; }
+    riderOn = true; routeAv = FAST && N.way ? N.way.map((q, n) => ({ p: q, id: 'rd' + n })) : [];
+    /* (its name covers no button on the picture) */
+    const s0 = stageEl.getBoundingClientRect(), keep = hots.filter(h => h.wrap.style.visibility !== 'hidden').map(h => { const b = h.el.getBoundingClientRect(); return { l: b.left - s0.left - 6, r: b.right - s0.left + 6, t: b.top - s0.top - 6, b: b.bottom - s0.top + 6 }; });
+    /* (nor the small map, nor what the picture says of its dots) */
+    [wWhere, wNote].forEach(el => { if (!el.hidden) keep.push({ l: el.offsetLeft - 6, r: el.offsetLeft + el.offsetWidth + 6, t: el.offsetTop - 6, b: el.offsetTop + el.offsetHeight + 6 }); });
+    placeTag({ hero: N.hero, words: wordNow(N.word), pref: N.pref, keep }); drawArrow(FAST && routeAv.length > 2); wArrow.classList.toggle('is-rider', FAST);
+  }
+  /* what the dots of such a picture are, said on the picture (the scene says which note: text.js POTNOTE) */
+  const wNote = document.createElement('p'); wNote.className = 'plv__pnote'; wNote.hidden = true; stageEl.appendChild(wNote);
+  let noteSig = '';
+  function noteFrame() {
+    const k = scene && scene.note && at.rest && !film && !memOn && !lookOn ? scene.note() : '', sig = k ? k + '|' + wordNow('potsugar') : '';
+    if (sig === noteSig) return; noteSig = sig; wNote.hidden = !k; if (k) wNote.textContent = POTNOTE[k].replace('{sugar}', wordNow('potsugar'));
+  }
+  /* the potato's far view is a whole plant: the stage's own scale bar stops at 10 mm (js/ib/stage.js), so where 10 mm
+     would be under 60 px this bar stands in its place, in centimetres (css: the stage's own is hidden then) */
+  const wBar = document.createElement('div'); wBar.className = 'ibv__bar plv__bar'; wBar.hidden = true; wBar.innerHTML = '<i></i><b></b>'; stageEl.appendChild(wBar);
+  function barFar() {
+    const ppn = stage.pxPerNm(), far = ppn * 1e7 < 60;
+    if (wBar.hidden === far) { wBar.hidden = !far; root.classList.toggle('plv--farbar', far); } if (!far) return;
+    const Ln = [2e7, 5e7, 1e8, 2e8, 5e8, 1e9].find(x => x * ppn >= 60) || 1e9, txt = Ln / 1e7 + ' cm';
+    wBar.firstChild.style.width = (Ln * ppn).toFixed(1) + 'px'; if (wBar.lastChild.textContent !== txt) wBar.lastChild.textContent = txt;
+    wBar.style.transform = `translate(16px, ${stage.H - 36}px)`;
+  }
   /* ---------------- the membrane: three scenes of the course (17 Nov 2026) ----------------
      Daniel's plan (the audit of 16 Nov, the plant cell's row): "three tiny scenes for diffusion, osmosis and active
      transport in place of three definitions". With a course on, the membrane step's box has one line and three buttons;
@@ -771,7 +821,7 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
      counter between them, and a key for a particle that is drawn and not counted */
   function paintBoard(k, i) {
     const D = MEMSCENES[k], bt = D.beats[i], rows = D.rows, key = (D.keys || []).find(x => i >= x[2]);
-    const side = (n, c) => `<div class="plv__bside plv__bside--${c}${bt.regions ? ' has-c' : ''}"><i aria-hidden="true"></i><p><b>${D.sides[n][0]}</b>${bt.regions ? `<span>${D.sides[n][1]}</span>` : ''}</p></div>`;
+    const side = (n, c) => `<div class="plv__bside plv__bside--${c}${bt.regions ? ' has-c' : ''}"><i aria-hidden="true"></i><p><b>${D.sides[n][0]}</b>${bt.regions ? `<span>${D.sides[n][1].replace(/: (.+)$/, ': <em class="plv__bnb">$1</em>')}</span>` : ''}</p></div>`;
     wBoard.innerHTML = side(0, 'l') + side(1, 'r')
       + (key ? `<p class="plv__bkey"><span class="plv__bmol" aria-hidden="true">${MICON[key[0]]}</span>${key[1]}</p>` : '')
       + `<div class="plv__bmid"${bt.board ? '' : ' hidden'}><p class="plv__bk"><span class="plv__bmol" aria-hidden="true">${MICON[D.icon]}</span>${D.what}</p>`
@@ -787,12 +837,21 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
        line each; the sides' words stand above it. A laptop: the counter under the membrane, between the scale bar and
        the zoom buttons; the sides' words beside it, never over it: no wider than the room on each side of it) */
     if (nar && mid && !mid.hidden) { mid.style.maxWidth = (W - 16) + 'px'; put(mid, xm, 58, 8, W - 8); }
-    const sb = nar ? (mid && !mid.hidden ? 58 + mid.offsetHeight + 12 : 94) : 60;
-    if (!nar) { const room = xm - 150 - 10 - (xm - half) / 2; [L, Rt].forEach(el => { el.style.maxWidth = Math.max(120, Math.min(250, 2 * room)) + 'px'; }); }
+    /* (30 Nov 2026, a tablet's picture: beside the counter each side had under 120 px, so its words stood in a column six
+       lines high and the counter lay over them. There the sides' words stand ABOVE the counter, in every beat (they
+       do not jump when the counter comes), as wide as their side of the membrane allows) */
+    const room = xm - 150 - 10 - (xm - half) / 2, over = !nar && 2 * room < 120;
+    const sb = nar ? (mid && !mid.hidden ? 58 + mid.offsetHeight + 12 : 94) : over ? 10 + Math.max(96, mid && !mid.hidden ? mid.offsetHeight : 0) + 12 : 60;
+    /* (what a side is called, after its colon, stays on one line where the box is wide enough for it: "dilute solution:" and
+       under it "higher water potential", never "higher water / potential") */
+    if (!nar) { const mw = over ? Math.min(250, xm - half - 16) : Math.max(120, Math.min(250, 2 * room)); wBoard.classList.toggle('is-nb', mw >= 170); [L, Rt].forEach(el => { el.style.maxWidth = mw + 'px'; }); } else wBoard.classList.remove('is-nb');
     put(L, (xm - half) / 2, sb, 6, xm - half - 6); put(Rt, (xm + half + W) / 2, sb, xm + half + 6, W - 6);
     /* (the key: in the picture's top right corner, beside the caption, when there is room; else above the cytoplasm's
        words, clear of their line) */
-    if (key) { const capR = wCap.hidden ? 0 : wCap.offsetLeft + wCap.offsetWidth; if (!nar && W - capR > key.offsetWidth + 22) { key.style.left = (W - key.offsetWidth - 10) + 'px'; key.style.bottom = (H - 12 - key.offsetHeight) + 'px'; } else put(key, (xm + half + W) / 2, sb + Rt.offsetHeight + (nar ? 40 : 46), xm + half + 6, W - 6); }
+    if (key) { const capR = wCap.hidden ? 0 : wCap.offsetLeft + wCap.offsetWidth; if (!nar && W - capR > key.offsetWidth + 22) { key.style.left = (W - key.offsetWidth - 10) + 'px'; key.style.bottom = (H - 12 - key.offsetHeight) + 'px'; }
+      /* (a tablet's picture, the sides' words above the counter: the key stands at the picture's right edge, above the zoom buttons and beside the counter; above the cytoplasm's words it lay on the followed ion's line, and its side's short line seemed to name it: the science read) */
+      else if (over) { key.style.maxWidth = '150px'; key.style.left = (W - key.offsetWidth - 10) + 'px'; key.style.bottom = '60px'; }
+      else put(key, (xm + half + W) / 2, sb + Rt.offsetHeight + (nar ? 40 : 46), xm + half + 6, W - 6); }
     if (!nar && mid && !mid.hidden) { const z = zoomEl.hidden ? W : zoomEl.offsetLeft, sbar = stageEl.querySelector('.ibv__bar'), s0 = stageEl.getBoundingClientRect(), lo = Math.max(150, sbar ? sbar.getBoundingClientRect().right - s0.left + 12 : 0);
       put(mid, xm, 10, lo, Math.max(lo, z - 8) > xm ? z - 8 : W - 6); }
   }
@@ -951,7 +1010,7 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
     let sc = null;
     try {
       const mod = await SCENES[key]();
-      sc = await mod.build(stage, { THREE, FAST, done: doneFlag });
+      sc = await mod.build(stage, { THREE, FAST, done: doneFlag, tab: tabPic() });
       if (stage.renderer.compileAsync && sc.group) { try { stage.scene.add(sc.group); await stage.renderer.compileAsync(stage.scene, stage.cam); } catch (e) { /* drawn at its first frame instead */ } }
     } catch (e) {
       console.error(e); clearTimeout(slow);
@@ -969,8 +1028,8 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
     /* (22 Nov 2026) a small laptop's picture (a window 1280 or 1366 px wide, an iPad on its side: the picture under 960 px
        wide or under 720 px high, and no phone): a name may have a middle form there (htmlM), its own words on more lines or
        its short form, where the long one had no room on its own side and stood on its part */
-    const narrow = stage.W < 560, mid = midPic(), labs = {}; labN = {}; Object.keys(sc.labels || {}).forEach(k => { const d = sc.labels[k];
-      const e = narrow && d.pin ? Object.assign({}, d, { html: String(d.pin), cls: (d.cls ? d.cls + ' ' : '') + 'is-pin', gaps: [30, 46, 64, 84, 110, 140] /* a pin stands beside the small picture, not on it */ }) : narrow && d.htmlN ? Object.assign({}, d, { html: d.htmlN }) : mid && d.htmlM ? Object.assign({}, d, { html: d.htmlM }) : Object.assign({}, d);
+    const narrow = stage.W < 560, mid = midPic(), tab = tabPic(), labs = {}; labN = {}; Object.keys(sc.labels || {}).forEach(k => { const d = sc.labels[k];
+      const e = narrow && d.pin ? Object.assign({}, d, { html: String(d.pin), cls: (d.cls ? d.cls + ' ' : '') + 'is-pin', gaps: [30, 46, 64, 84, 110, 140] /* a pin stands beside the small picture, not on it */ }) : narrow && d.htmlN ? Object.assign({}, d, { html: d.htmlN }) : tab && d.htmlT ? Object.assign({}, d, { html: d.htmlT }) : mid && d.htmlM ? Object.assign({}, d, { html: d.htmlM }) : Object.assign({}, d);
       /* its line ends only on a point that is in view (see "names point at what is seen") */
       /* a line long enough to be seen, from its part to the name beside it (16 Nov 2026; Daniel: "you don't have a line, so
          you don't know actually what this is pointing at"): never shorter than 40 px on a laptop, 22 px on a phone */
@@ -979,7 +1038,7 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
       if (d.nm && PNAMES[d.nm]) labN[k] = { nm: d.nm, html: e.html, now: e.html };
       labs[k] = e; });
     Object.keys(seen).forEach(k => delete seen[k]); Object.keys(pts3).forEach(k => delete pts3[k]); seenSig = '';
-    root.classList.toggle('plv--pins', narrow); root.classList.toggle('plv--mid', mid);
+    root.classList.toggle('plv--pins', narrow); root.classList.toggle('plv--mid', mid); root.classList.toggle('plv--tab', tab);
     stage.defineLabels(labs); namesPaint(); filmStop(false); memStop(false); hideCard(); paintFound();
     paper.hidden = !sc.paper; zoomEl.hidden = !!sc.paper; Z.k = 1; Z.r = Z.u = 0; Z.home = false; stage.setPaused(!!sc.paper); if (sc.paper) paper.innerHTML = sc.paper(); else paper.innerHTML = '';
     building = false; stage.setBusy(false);
@@ -1149,7 +1208,8 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
     if (P && P.all) {
       const left = new Set(P.all.map(b => b.id)), shown = Object.assign({}, m.labs);
       await new Promise(res => {
-        P.all.forEach(b => hot(b, b.label, async h => {
+        /* (a phone: a button may have its words on two lines there, labelN: the potato's) */
+        P.all.forEach(b => hot(b, (stage.W < 560 && b.labelN) || b.label, async h => {
           h.el.disabled = true; h.wrap.remove(); hots = hots.filter(x => x !== h);
           moving(); await tweenTo({ to: b.to, ms: b.ms != null ? b.ms : 900 }); if (my !== token) return res();
           if (b.lab) shown[b.lab] = 1; if (b.labs) Object.assign(shown, b.labs);
@@ -1381,9 +1441,16 @@ export function openPlant({ mount = document.body, inGame = false, from = '', on
     /* a film (tools/ib-level.mjs H2, tools/plant-look.mjs --watch): which shot, has the camera arrived, is Next shown;
        its molecules and paths (films.js check) */
     film: () => film ? { k: film.k, i: film.i, n: FILMS[film.k].shots.length, arrived: film.ts0 != null, next: !!wCap.querySelector('.plv__wnav:not([hidden])'), cam: K.cam, drawn: scene.film.now.drawn, tag: wTag.hidden ? '' : wTag.lastChild.textContent, say: wCap.querySelector('.plv__wnow') ? wCap.querySelector('.plv__wnow').textContent : '' } : null,
+    /* (30 Nov 2026, the potato: are the far view's dots inside what carries them, are the cell's molecules between the
+       grains; what rides, what the picture says of its dots, its bar and its small map: tools/plant-check.mjs P) */
+    potato: () => scene && scene.whole && scene.flow ? { whole: scene.whole.check(), flow: scene.flow.check(), now: Object.assign({}, scene.whole.now(), { flow: scene.flow.now() }),
+      rider: (r => r ? { word: r.word, at: stage.project(r.hero).slice(0, 2).map(Math.round), way: (r.way || []).length } : null)(scene.rider()),
+      note: wNote.hidden ? '' : wNote.textContent, bar: wBar.hidden ? '' : wBar.lastChild.textContent, barPx: wBar.hidden ? 0 : Math.round(wBar.firstChild.offsetWidth), inset: !wWhere.hidden && !!wWhere.querySelector('.plv__mn-here'), tag: wTag.hidden ? '' : wTag.lastChild.textContent, arrow: !!wArrow.firstChild } : null,
     filmCheck: () => scene && scene.film ? scene.film.check() : null,
     /* (the cell in a solution, as drawn now: leaf.js bathNow) */
     bath: () => scene && scene.bathNow ? scene.bathNow() : null,
+    /* (the air space's points, as the camera stands: leaf.js air) */
+    air: () => scene && scene.air ? scene.air() : null,
     /* (the wall from near, IB's film of transpiration: what wet.js draws now; tools/plant-check.mjs S) */
     filmNear: () => scene && scene.film && scene.film.near ? Object.assign(scene.film.near(), { perNm: stage.pxPerNm(), stage: [stage.W, stage.H] }) : null,
     /* a scene at the membrane (tools/plant-check.mjs K, tools/plant-scenes.mjs): which, its beat, has the camera arrived,

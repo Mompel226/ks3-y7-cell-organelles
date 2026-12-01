@@ -48,8 +48,8 @@
    The film's time decides nothing here that a pupil must read: a still (Reduce motion) is a fixed moment of each shot.
    ============================================================ */
 import * as THREE from '../vendor/three/build/three.module.min.js?v=0.185.1';
-import { magicStandard } from '../world/magic.js?v=202611302050';
-import { halo } from '../ib/stage.js?v=202611302050';
+import { magicStandard } from '../world/magic.js?v=202612011753';
+import { halo } from '../ib/stage.js?v=202612011753';
 
 /* the numbers of the picture (nm) */
 export const WET = {
@@ -440,7 +440,7 @@ export function makeWet({ stage, rng, views, labels, origin, tilt = 0 }) {
     /* (the surface's name: beside the fibre to the right of the middle channel, where its box covers no part of the
        channel that the shots follow; a phone, which shows the middle channel alone, has it there) */
     wsurf: Object.assign({ html: 'surface of<br>the water', htmlN: 'water’s surface', side: 'r', through: true, pts: () => [F2 + HWC + 0.45, -0.95, 0.35].map(x => world(V(x, meniscus(x), 0))) }, FXL),
-    wadh: Object.assign({ html: 'adhesion:<br>this −OH group of cellulose<br>forms a hydrogen bond with water', htmlN: 'adhesion:<br>−OH of cellulose', side: 'r', through: true, gaps: [44, 70, 110, 160], pts: () => (adh ? [world(V(adh.o[0] + 0.02, adh.o[1], ZF))] : []) }, FXL)
+    wadh: Object.assign({ html: 'adhesion:<br>this −OH group of cellulose<br>forms a hydrogen bond with water', htmlT: 'adhesion:<br>this −OH group of<br>cellulose forms a<br>hydrogen bond<br>with water', htmlN: 'adhesion:<br>−OH of cellulose', side: 'r', through: true, gaps: [44, 70, 110, 160], pts: () => (adh ? [world(V(adh.o[0] + 0.02, adh.o[1], ZF))] : []) }, FXL)
   });
 
   /* ---------------- for the checks (tools/plant-check.mjs S) ---------------- */

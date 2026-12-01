@@ -404,3 +404,27 @@ details.plv__lvbox:not([open])>summary::after{content:" \25B8"}
 .plv__vdoor{display:block;margin:8px 0 2px;font:700 14px/1.3 var(--sans, system-ui);color:var(--ext);background:none;border:1px solid var(--ext-rule);border-radius:999px;padding:7px 12px;cursor:pointer;text-align:left}
 .plv__vdoor:hover,.plv__vdoor:focus-visible{border-color:var(--ext)}
 
+/* (30 Nov 2026) the potato step: the far view's scale bar in centimetres (the stage's own stops at 10 mm), what the dots are
+   (said on the picture, beside the bar), and the small map of the plant beside the cell */
+.plv--farbar .ibv__bar:not(.plv__bar){visibility:hidden}
+.plv__bar[hidden]{display:none}
+.plv__pnote{position:absolute;left:132px;bottom:10px;z-index:2;margin:0;max-width:calc(100% - 470px);pointer-events:none;color:#fff;font:800 13px/1.25 var(--sans,'Nunito',sans-serif);text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 8px rgba(10,12,40,.7)}
+.plv__pnote[hidden]{display:none}
+.plv__mn-soil{fill:rgba(126,88,58,.6)}
+.plv__mn-stem{stroke:#86d47f;stroke-linecap:round}
+.plv__mn-pale{stroke:#efe6c8;stroke-linecap:round}
+.plv__mn-leaf{fill:#57b45e}
+.plv__mn-tuber{fill:#dab478}
+.plv__mn-here{fill:none;stroke:#FFE29A;stroke-width:2}
+/* (a phone: at the top, in the sky: the bottom holds the bar, the potatoes' names and the zoom buttons) */
+/* (over the day's sky its white words need a dark ground) */
+@media (max-width:560px){ .plv__pnote{left:8px;top:8px;bottom:auto;max-width:74%;font-size:12px;background:rgba(14,16,46,.78);border-radius:9px;padding:3px 8px;text-shadow:none} .plv__where:not([hidden]) ~ .plv__pnote{left:124px;max-width:calc(100% - 132px)} }
+/* (a still's arrow along the plant: over green stems and pale stolons it must be seen) */
+.plv__warrow.is-rider path{fill:rgba(255,231,168,.72);stroke:rgba(10,12,40,.8)}
+/* a tablet's picture (an iPad on its side; view.js tabPic): the potato step's note stands above the scale bar, on two
+   lines (beside the bar it had 165 px and took three small lines) */
+.plv--tab .plv__pnote{left:14px;bottom:54px;max-width:min(330px,60%)}
+/* (a film's caption is narrower there: at 360 px it covered the top of the cell in the film of the cell in a solution) */
+.plv--tab:not(.plv--mem) .plv__wcap{width:min(300px,calc(100% - 20px))}
+.plv__bnb{font-style:normal}
+.plv__board.is-nb .plv__bnb{white-space:nowrap}

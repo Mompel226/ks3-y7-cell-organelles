@@ -84,7 +84,10 @@ export const STEPS = [
       firm: 'Water enters the cell again. The cell is rigid: with the cells round it, it holds the leaf flat, in the light.'
     } },
   { id: 'potato', scene: 'potato', where: 'potato',
-    text: 'Sugar from the leaves moves through the plant to the potatoes, under the ground.\nThis is one cell of a potato. It changes the sugar into starch again and stores it in large grains: food for a new plant next year.\nThis cell has no chloroplasts: it is in the dark. It still has a cell wall, as every plant cell has.' },
+    /* (30 Nov 2026) the same sentences, now each beside its own picture: the first with the whole plant and the sugar
+       on its way (js/plant/whole.js); the others once the pupil has pressed, with the cell (the press's say) */
+    text: 'Sugar from the leaves moves through the plant to the potatoes, under the ground.\n<mark class="do">Press Look inside a potato.</mark>',
+    say: { inside: 'This is one cell of a potato. It changes the sugar into starch again and stores it in large grains: food for a new plant next year.\nThis cell has no chloroplasts: it is in the dark. It still has a cell wall, as every plant cell has.' } },
   { id: 'iodine', scene: 'potato', where: 'potato',
     text: 'You know the test for starch: <dfn data-w="iodine">iodine solution</dfn> turns blue-black when starch is present.\n<mark class="do">Press Add iodine solution.</mark>',
     say: { iodine: 'Blue-black: the grains are <b>starch</b>. A potato is a store of starch, made from the glucose of the leaves.' } },
@@ -550,6 +553,7 @@ export const SAME = [
   ['☾ Night', 'grain', 'the course\'s own word', ['ib', 'grain', /At night the store is mobilized/]],
   ['☀ Day', 'grain', 'the same kind of word as Night: a time, not a process'],
   ['Add iodine solution', 'iodine', 'the course\'s own word', ['igcse', 'iodine', /iodine solution test/]],
+  ['Look inside a potato', 'potato', 'it opens a nearer view and names no process: neither course has a word for it'],
   /* (IB: its line calls digestion "hydrolysis" (B1.1.3 names digestion by its reaction, as B1.1.2 names linking: the
      science read), and the mouth's picture does not yet show the water that is split: when the mouth's step is built
      for the courses, it draws that water and the button says "Digest by hydrolysis", as the grain's name does at night) */
@@ -583,15 +587,31 @@ export const NAMES = {
   palisade: { y7: 'palisade cell', igcse: 'palisade mesophyll cell', at: 'cell', src: { igcse: /A palisade mesophyll cell is a specialised cell/ } },
   palisades: { y7: 'palisade cells', igcse: 'palisade mesophyll cells', at: 'cell', src: { igcse: /A palisade mesophyll cell is a specialised cell/ } },
   /* (the name with the cell's length: the longer name on one line had no room beside the cell and stood ON it: the science read) */
-  palisadeat: { y7: 'palisade cell: ', igcse: 'palisade mesophyll cell:<br>', n: { y7: 'palisade cell: ', igcse: 'palisade mesophyll<br>cell: ' }, at: 'cell', src: { igcse: /A palisade mesophyll cell is a specialised cell/ } },
-  epi: { y7: 'the wall of the villus: one layer of cells', igcse: 'the epithelium: one cell thick', n: { y7: 'one layer of cells', igcse: 'the epithelium' }, at: 'villus', src: { igcse: /The epithelium is one cell thick/ } },
+  palisadeat: { y7: 'palisade cell: ', igcse: 'palisade mesophyll cell:<br>', n: { y7: 'palisade cell: ', igcse: 'palisade mesophyll<br>cell: ' }, t: { y7: 'palisade cell:<br>', igcse: 'palisade<br>mesophyll cell:<br>' }, at: 'cell', src: { igcse: /A palisade mesophyll cell is a specialised cell/ } },
+  epi: { y7: 'the wall of the villus: one layer of cells', igcse: 'the epithelium: one cell thick', n: { y7: 'one layer of cells', igcse: 'the epithelium' }, t: { y7: 'the wall of the villus:<br>one layer of cells' }, at: 'villus', src: { igcse: /The epithelium is one cell thick/ } },
   epicell: { y7: 'one cell of the wall of the villus', igcse: 'one epithelial cell', n: { y7: 'one cell', igcse: 'one epithelial cell' }, at: 'cells', src: { igcse: /Each of these cells is an epithelial cell/ } },
   incell: { y7: 'inside a cell of its wall', igcse: 'inside an epithelial cell', n: { y7: 'inside a cell', igcse: 'in an epithelial cell' }, at: 'cells', src: { igcse: /Each of these cells is an epithelial cell/ } },
   /* (two lines: on one line the name was longer than Year 7's and, in a window 1280 px wide, went to the other side of the lacteal) */
-  lacteal: { y7: 'digested fats enter here', igcse: 'it absorbs fatty<br>acids and glycerol', at: 'villus', src: { igcse: /absorbs fatty acids and glycerol/ } },
+  lacteal: { y7: 'digested fats enter here', igcse: 'it absorbs<br>fatty acids<br>and glycerol' /* (1 Dec 2026, three lines: on two, the break cut "fatty acids" in two: the science read) */, t: { y7: 'digested fats<br>enter here' }, at: 'villus', src: { igcse: /absorbs fatty acids and glycerol/ } },
   /* (IB: "integral proteins are embedded in the bilayer; peripheral proteins are attached to one of its surfaces", so with IB on
      "attached to the membrane" read as a peripheral protein; the step's IB line says "embedded in a membrane, as maltase is here") */
-  embedded: { y7: 'attached to', sl: 'embedded in', at: 'gut', src: { sl: /they are embedded in a membrane, as maltase is here/ } }
+  embedded: { y7: 'attached to', sl: 'embedded in', at: 'gut', src: { sl: /they are embedded in a membrane, as maltase is here/ } },
+  /* (30 Nov 2026) the potato step's far view, the whole plant, and what moves in it: 0610 8.4.1 and 8.4.2 (S),
+     "translocation as the movement of sucrose and amino acids in phloem from sources to sinks"; the guide's B3.2.18
+     (AHL), "loading of carbon compounds into phloem sieve tubes at sources and unloading of them at sinks": an HL
+     line, so an SL student keeps the Year 7 names. Year 7 says "sugar" and names the parts. In the cell, IB's line
+     says where each grain is: "inside a plastid".
+     here: true: the name of a part's ROLE in this step's picture (a leaf as a source, the stem for its phloem), or of
+     what moves there. It is not another name for that part in every step: "a leaf", "stem" and "sugar" keep their
+     Year 7 words in the other steps' pictures and in every sentence (the course's box joins them to its term), so
+     the check that no Year 7 name of this table is left out does not look for these (it checks that a picture uses each). */
+  /* (a phone: the course's word alone, on the part it names: the longer name had no room beside the plant. Not the
+     phloem's: "phloem" alone on a line that ends on the stem read as the stem's name: the science read) */
+  potleaf: { y7: 'a leaf', igcse: 'a leaf: a source', hl: 'a leaf: a source', n: { y7: 'a leaf', igcse: 'a source', hl: 'a source' }, at: 'potato', src: { igcse: /releases sucrose or amino acids is a source/, hl: /loaded into the sieve tubes at sources/ }, here: true },
+  potsink: { y7: 'a potato', igcse: 'a potato: a sink', hl: 'a potato: a sink', n: { y7: 'a potato', igcse: 'a sink', hl: 'a sink' }, at: 'potato', src: { igcse: /uses or stores them is a sink/, hl: /unloaded at sinks/ }, here: true },
+  potstem: { y7: 'stem', igcse: 'phloem, in the stem', hl: 'phloem, in the stem', n: { y7: 'stem', igcse: 'phloem, in<br>the stem', hl: 'phloem, in<br>the stem' }, at: 'potato', src: { igcse: /reaches the potato in the phloem/, hl: /Translocation of sap in the phloem/ }, here: true },
+  potsugar: { y7: 'sugar', igcse: 'sucrose', hl: 'carbon compounds', at: 'potato', src: { igcse: /Sucrose reaches the potato/, hl: /carbon compounds are loaded/ }, here: true },
+  potgrain: { y7: 'a starch grain', sl: 'a starch grain, inside a plastid', n: { y7: 'a starch grain', sl: 'a starch grain,<br>inside a plastid' }, at: 'potato', src: { sl: /each starch grain is inside a plastid/ }, here: true }
 };
 /* a picture's name that holds a Year 7 name of the table and keeps it with a course on, with the reason (the scene's key) */
 export const NAMEKEPT = {
@@ -603,7 +623,8 @@ export const NAMEKEPT = {
 const pickOf = (w, on) => { const ib = on && on.ib ? (on.hl ? w.hl || w.sl : w.sl) : ''; return ib || (on && on.igcse && w.igcse) || w.y7; };
 export function wordOf(key, on) { const w = WORDS[key] || NAMES[key]; return w ? pickOf(w, on) : key; }
 /* a picture's name now: its Year 7 words with the course's name in place of Year 7's (narrow: a phone's short form) */
-export function nameOf(html, key, on, narrow) { const N = NAMES[key]; if (!N) return html; const P = narrow && N.n ? Object.assign({}, N, N.n) : N; return html.replace(P.y7, pickOf(P, on)); }
+/* (tab: a tablet's picture, view.js tabPic: the Year 7 words as that picture's name has them, on two lines: N.t) */
+export function nameOf(html, key, on, narrow, tab) { const N = NAMES[key]; if (!N) return html; const P = narrow && N.n ? Object.assign({}, N, N.n) : tab && N.t ? Object.assign({}, N, N.t) : N; return html.replace(P.y7, pickOf(P, on)); }
 /* on the end card, once the five checks are right */
 /* the leaf's two films (16 Nov 2026, rebuilt the same evening; their motion: films.js, shots by the same ids): each
    shot's words are a piece of one IGCSE line of the leaf above (COURSE.igcse.leaf[line]), word for word, so a film adds
@@ -617,6 +638,10 @@ export function nameOf(html, key, on, narrow) { const N = NAMES[key]; if (!N) re
    the stomata are open; why a molecule leaves: Daniel's own "when it gains enough kinetic energy, then it evaporates";
    what the surface does; which colour is which atom and what δ means; why nothing here goes "up"), then how it is
    drawn. A note shows when the camera has arrived (view.js). */
+/* (30 Nov 2026) what the potato step's dots are, said on the picture ({sugar}: the name of what moves, NAMES.potsugar).
+   far: the whole plant, where a dot is no molecule; near: the cell, where each is one molecule, drawn 7000 times bigger
+   (js/plant/potato.js SUGX: the check reads both; the leaf's films draw theirs 3000 times bigger, FILMSIZE) */
+export const POTNOTE = { far: 'A dot: {sugar} on the way to a potato. It is not one molecule.', near: 'Molecules of {sugar}, drawn 7000 times bigger than they are.' };
 export const FILMSIZE = 'Molecules drawn 3000 times bigger than they are.';      /* what the far shots' molecules are drawn as, said on the picture (memory true-relative-sizes) */
 const LEAFNOTE = 'The stomata are open so that carbon dioxide can diffuse in: water vapour diffuses out through them. ' + FILMSIZE;
 const EVAPNOTE = 'A molecule with enough kinetic energy breaks its hydrogen bonds and leaves the surface: evaporation. True sizes, shown very much slower than it is; in the air only water is drawn, and more of it than so small a space holds.';
@@ -725,7 +750,7 @@ export const MEMSCENES = {
       { lit: [0, 2], tag: 'nitrate ion', tagIn: 'nitrate ion · active transport', names: { mcar: 1, mmem2: 2 }, regions: true, board: true, next: 'net', n: 1, s: 20, still: 30, stillAt: 'turn' }],
     sides: [['in the cell wall', 'lower concentration'], ['in the cytoplasm', 'higher concentration']],
     rows: ['moved into the cytoplasm', 'moved out of the cytoplasm'], net: 'into the cytoplasm: against the concentration gradient, using energy from respiration',
-    keys: [['energy', 'light: energy from respiration', 1]],
+    keys: [['energy', 'glow: energy from respiration', 1]],
     note: 'At true size, shown much slower than it is. A real space this small holds far fewer nitrate ions.' }
 };
 /* ---------------- an equation built from the picture (17 Nov 2026; view.js "the equation's strip") ----------------
